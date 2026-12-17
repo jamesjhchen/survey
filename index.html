@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Let's Play Theatre 遊戲英語｜專屬課程尋寶配對</title>
+  <style>
+    /* =====================================================================
+       1. 設計系統與主題變數 (Design Tokens: 深海軍藍 / 香檳金 / 永續綠)
+       ===================================================================== */
+    :root {
+      --navy-950: #07101d;
+      --navy-900: #0b192c;
+      --navy-800: #132742;
+      --navy-700: #1d3658;
+      --gold-500: #d4af37;
+      --gold-400: #e5c65c;
+      --gold-glow: rgba(212, 175, 55, 0.35);
+      --green-600: #2e7d5b;
+      --green-500: #38986f;
+      --green-soft: rgba(46, 125, 91, 0.18);
+
+      /* 預設深色主題 (劇院夜幕感) */
+      --bg-base: var(--navy-900);
+      --bg-gradient: radial-gradient(circle at 18% 15%, #163052 0%, #0b192c 55%, #060e1a 100%);
+      --surface-card: rgba(19, 39, 66, 0.86);
+      --surface-card-strong: rgba(13, 28, 48, 0.94);
+      --surface-option: rgba(29, 54, 88, 0.55);
+      --surface-option-hover: rgba(29, 54, 88, 0.92);
+      --border-subtle: rgba(212, 175, 55, 0.28);
+      --border-strong: rgba(212, 175, 55, 0.72);
+      --text-primary: #f7f3e9;
+      --text-secondary: #d2d8e2;
+      --text-muted: #9aa7ba;
+      --badge-bg: rgba(212, 175, 55, 0.16);
+      --badge-text: #f0d77b;
+      --shadow-card: 0 20px 48px rgba(0, 0, 0, 0.45);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --transition-fast: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      --transition-smooth: 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 淺色主題 (溫馨米白舞台感) */
+    [data-theme="light"] {
+      --bg-base: #f8f4ec;
+      --bg-gradient: radial-gradient(circle at 18% 15%, #fffdf8 0%, #f5efe3 55%, #e9e0cf 100%);
+      --surface-card: rgba(255, 253, 249, 0.92);
+      --surface-card-strong: #ffffff;
+      --surface-option: rgba(11, 25, 44, 0.04);
+      --surface-option-hover: rgba(212, 175, 55, 0.13);
+      --border-subtle: rgba(11, 25, 44, 0.14);
+      --border-strong: #b8911f;
+      --text-primary: #0b192c;
+      --text-secondary: #2c3e56;
+      --text-muted: #5c6b7e;
+      --badge-bg: rgba(46, 125, 91, 0.12);
+      --badge-text: #1f5c41;
+      --shadow-card: 0 18px 42px rgba(11, 25, 44, 0.12);
+    }
+
+    /* =====================================================================
+       2. 基礎重設與排版
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      background-image: var(--bg-gradient);
+      background-attachment: fixed;
+      line-height: 1.65;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    /* 背景星光粒子與慶祝彩帶畫布 */
+    #ambient-canvas,
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #ambient-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 30; }
+
+    /* 主容器 */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 16px 28px;
+    }
+
+    /* 頂部列 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0 18px;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-primary);
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--gold-500), #b38c1e);
+      color: #0b192c;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 18px rgba(212, 175, 55, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+    .brand-text strong {
+      font-size: 0.98rem;
+      letter-spacing: 0.03em;
+    }
+    .brand-text span {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-card);
+      color: var(--text-primary);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(10px);
+      transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .icon-btn:hover {
+      border-color: var(--gold-500);
+      box-shadow: 0 0 0 3px var(--gold-glow);
+    }
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+    .icon-btn[aria-pressed="true"] {
+      border-color: var(--green-500);
+      background: var(--green-soft);
+    }
+
+    /* 主舞台區 */
+    .stage-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* 畫面切換動畫 */
+    .view {
+      display: none;
+      opacity: 0;
+      transform: translateY(18px) scale(0.985);
+    }
+    .view.active {
+      display: block;
+      animation: stageEnter var(--transition-smooth) forwards;
+    }
+
+    @keyframes stageEnter {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* 玻璃質感卡片 */
+    .card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px 22px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: 40px 42px;
+      }
+    }
+
+    /* =====================================================================
+       3. 歡迎首頁 (Welcome View)
+       ===================================================================== */
+    .hero-card {
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--green-600), var(--gold-500), var(--green-600));
+    }
+
+    .spotlight-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 18px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .hero-title {
+      font-size: clamp(1.65rem, 4.6vw, 2.55rem);
+      font-weight: 800;
+      line-height: 1.3;
+      margin-bottom: 14px;
+      letter-spacing: 0.01em;
+    }
+    .hero-title .accent-gold {
+      color: var(--gold-500);
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1rem, 2.5vw, 1.16rem);
+      color: var(--text-secondary);
+      max-width: 560px;
+      margin: 0 auto 28px;
+    }
+
+    .stage-visual {
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(212, 175, 55, 0.24) 0%, rgba(46, 125, 91, 0.12) 60%, transparent 72%);
+      display: grid;
+      place-items: center;
+      animation: floatStage 3.6s ease-in-out infinite;
+    }
+
+    @keyframes floatStage {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    /* 按鈕樣式 */
+    .btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 14px 28px;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-500) 0%, #c49b26 100%);
+      color: #0b192c;
+      box-shadow: 0 10px 26px rgba(212, 175, 55, 0.35);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(212, 175, 55, 0.48);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, var(--green-500) 0%, var(--green-600) 100%);
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(46, 125, 91, 0.32);
+    }
+    .btn-green:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(46, 125, 91, 0.45);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1.5px solid var(--border-subtle);
+    }
+    .btn-outline:hover {
+      border-color: var(--gold-500);
+      background: var(--surface-option);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .hero-features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px dashed var(--border-subtle);
+    }
+    .hero-feat {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .hero-feat strong {
+      color: var(--gold-500);
+      font-size: 0.96rem;
+    }
+
+    /* =====================================================================
+       4. 闖關問答區 (Quiz View)
+       ===================================================================== */
+    .stage-progress-wrap {
+      margin-bottom: 24px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 25%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--green-500), var(--gold-500));
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 12px var(--gold-glow);
+    }
+
+    .progress-steps {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+    .progress-steps span.active {
+      color: var(--gold-500);
+      font-weight: 700;
+    }
+
+    .question-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green-500);
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .question-title {
+      font-size: clamp(1.28rem, 3.6vw, 1.65rem);
+      font-weight: 800;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+
+    .question-hint {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .option-btn {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      background: var(--surface-option);
+      border: 1.5px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 600;
+      transition: transform var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .option-btn:hover {
+      background: var(--surface-option-hover);
+      border-color: var(--gold-500);
+      box-shadow: 0 0 0 3px var(--gold-glow);
+      transform: translateY(-2px);
+    }
+
+    .option-btn:active {
+      transform: scale(0.98);
+    }
+
+    .option-btn.selected {
+      background: var(--surface-option-hover);
+      border-color: var(--gold-500);
+      box-shadow: 0 0 0 4px var(--gold-glow), 0 10px 24px rgba(212, 175, 55, 0.25);
+      transform: scale(1.015);
+    }
+
+    .option-key {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--badge-bg);
+      color: var(--gold-500);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .option-btn.selected .option-key {
+      background: var(--gold-500);
+      color: #0b192c;
+    }
+
+    .option-content {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .option-sub {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .quiz-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .link-btn {
+      appearance: none;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+    .link-btn:hover:not(:disabled) {
+      color: var(--gold-500);
+    }
+    .link-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* =====================================================================
+       5. 配對結果頁 (Result View)
+       ===================================================================== */
+    .result-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .result-header h2 {
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .result-primary-card {
+      background: var(--surface-card-strong);
+      border: 2px solid var(--gold-500);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      position: relative;
+      box-shadow: 0 12px 34px rgba(212, 175, 55, 0.18);
+      margin-bottom: 18px;
+    }
+
+    .crown-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, var(--gold-500), #c9a128);
+      color: #0b192c;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .course-title {
+      font-size: clamp(1.32rem, 3.2vw, 1.65rem);
+      font-weight: 800;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .course-desc {
+      font-size: 0.98rem;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .reason-section-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .tags-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag-pill {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green-500);
+      border: 1px solid rgba(46, 125, 91, 0.35);
+    }
+
+    .result-secondary-card {
+      background: var(--surface-option);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 24px;
+    }
+
+    .secondary-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--gold-500);
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+      display: inline-block;
+    }
+
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .result-actions {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    /* 預約體驗表單 (寫入 Google 試算表) */
+    .lead-form-card {
+      background: var(--surface-card-strong);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 22px;
+    }
+    .lead-form-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: var(--gold-500);
+    }
+    .lead-form-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .lead-form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .lead-form-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+    .form-field label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .form-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-subtle);
+      background: var(--surface-option);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .form-input:focus {
+      border-color: var(--gold-500);
+      box-shadow: 0 0 0 3px var(--gold-glow);
+    }
+    .form-status {
+      font-size: 0.84rem;
+      margin-top: 10px;
+      min-height: 1.2em;
+      color: var(--green-500);
+      font-weight: 600;
+    }
+    .form-status.error {
+      color: #f87171;
+    }
+
+    /* =====================================================================
+       6. 全部課程總覽牆 (Catalog View)
+       ===================================================================== */
+    .catalog-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 680px) {
+      .catalog-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .course-wall-item {
+      background: var(--surface-card-strong);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .course-wall-item:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold-500);
+    }
+
+    .course-wall-item.highlight {
+      border: 2px solid var(--gold-500);
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.2);
+    }
+
+    .course-wall-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .schedule-chip {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--gold-500);
+    }
+
+    /* 提示訊息 Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--navy-800);
+      color: #f7f3e9;
+      border: 1px solid var(--gold-500);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 頁尾 */
+    .app-footer {
+      text-align: center;
+      margin-top: 24px;
+      padding-top: 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .app-footer a {
+      color: var(--text-muted);
+      text-decoration: none;
+      border-bottom: 1px dotted var(--border-subtle);
+    }
+    .app-footer a:hover {
+      color: var(--gold-500);
+    }
+  </style>
+</head>
+<body>
+  <!-- 背景星光粒子畫布 -->
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+  <!-- 結果頁慶祝彩帶畫布 -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- 頂部導覽與控制列 -->
+    <header class="topbar">
+      <div class="brand-mark" id="brand-home" role="button" tabindex="0" aria-label="回到首頁">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2l2.4 7.4h7.6l-6.2 4.5 2.4 7.4-6.2-4.6-6.2 4.6 2.4-7.4-6.2-4.5h7.6z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <strong>Let's Play Theatre</strong>
+          <span>遊戲英語｜課程尋寶配對</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <button class="icon-btn" id="sound-toggle" type="button" aria-pressed="false" aria-label="切換音效">
+          <span id="sound-icon">🔇</span>
+          <span id="sound-label">音效關</span>
+        </button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="切換深淺色主題">
+          <span id="theme-icon">☀️</span>
+          <span id="theme-label">淺色</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 主要互動舞台 -->
+    <main class="stage-main">
+      <!-- 1. 歡迎首頁 -->
+      <section class="view active" id="view-welcome" aria-label="歡迎首頁">
+        <div class="card hero-card">
+          <div class="spotlight-badge">✨ 專屬課程尋寶配對</div>
+
+          <div class="stage-visual" aria-hidden="true">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="28" stroke="#D4AF37" stroke-width="2" stroke-dasharray="6 4"/>
+              <path d="M18 38C18 27 24 20 32 20C40 20 46 27 46 38" stroke="#2E7D5B" stroke-width="3" stroke-linecap="round"/>
+              <path d="M24 31C24 29.8 25 29 26.2 29C27.4 29 28.4 29.8 28.4 31" stroke="#D4AF37" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M35.6 31C35.6 29.8 36.6 29 37.8 29C39 29 40 29.8 40 31" stroke="#D4AF37" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M24 39C26.5 43.5 37.5 43.5 40 39" stroke="#D4AF37" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M32 8L33.5 12.5L38 14L33.5 15.5L32 20L30.5 15.5L26 14L30.5 12.5L32 8Z" fill="#D4AF37"/>
+            </svg>
+          </div>
+
+          <h1 class="hero-title">
+            Let's Play Theatre 遊戲英語<br />
+            <span class="accent-gold">專屬課程尋寶配對</span>
+          </h1>
+          <p class="hero-subtitle">
+            只要 4 個小互動，幫寶貝找到最適合的英語戲劇學習舞台！
+          </p>
+
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="btn-start" type="button">
+              🎭 開始尋寶配對
+            </button>
+            <button class="btn btn-outline" id="btn-welcome-catalog" type="button">
+              瀏覽全部 6 門課程
+            </button>
+          </div>
+
+          <div class="hero-features">
+            <div class="hero-feat">
+              <strong>4 關劇本互動</strong>
+              <span>約 45 秒完成配對</span>
+            </div>
+            <div class="hero-feat">
+              <strong>6 門真實課程</strong>
+              <span>平日與週六完整收錄</span>
+            </div>
+            <div class="hero-feat">
+              <strong>專屬結果圖卡</strong>
+              <span>支援一鍵下載保存</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 互動闖關區 -->
+      <section class="view" id="view-quiz" aria-label="互動闖關">
+        <div class="card">
+          <div class="stage-progress-wrap">
+            <div class="progress-meta">
+              <span id="progress-text">第 1 關 / 共 4 關</span>
+              <span id="progress-percent">25%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-steps" id="progress-steps">
+              <span class="active">1. 年齡階段</span>
+              <span>2. 上課時間</span>
+              <span>3. 學習偏好</span>
+              <span>4. 期待收穫</span>
+            </div>
+          </div>
+
+          <div id="question-container">
+            <span class="question-badge" id="q-badge">幕啟 · 第一關</span>
+            <h2 class="question-title" id="q-title">寶貝現在是哪個成長階段呢？</h2>
+            <p class="question-hint" id="q-hint">請選擇最符合目前狀況的選項，系統會自動前往下一關</p>
+            <div class="options-grid" id="q-options"></div>
+          </div>
+
+          <div class="quiz-footer">
+            <button class="link-btn" id="btn-prev" type="button">← 上一關</button>
+            <button class="link-btn" id="btn-quiz-home" type="button">回首頁</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 動態配對結果頁 -->
+      <section class="view" id="view-result" aria-label="配對結果">
+        <div class="card">
+          <div class="result-header">
+            <div class="spotlight-badge">🎉 尋寶完成！舞台聚光燈為寶貝亮起</div>
+            <h2>為寶貝找到最速配的學習舞台</h2>
+            <p style="color: var(--text-muted); font-size: 0.94rem;">
+              根據您剛才的 4 個劇本選擇，我們為您精算出最適合的主推課程與加值備選：
+            </p>
+          </div>
+
+          <!-- 主推課程 -->
+          <div class="result-primary-card" id="result-primary">
+            <span class="crown-tag">👑 最速配主推課程</span>
+            <h3 class="course-title" id="res-primary-title"></h3>
+            <p class="course-desc" id="res-primary-desc"></p>
+            <div class="reason-section-title">為什麼推薦這門課：</div>
+            <div class="tags-wrap" id="res-primary-tags"></div>
+          </div>
+
+          <!-- 備選課程 -->
+          <div class="result-secondary-card">
+            <span class="secondary-label">✨ 加值備選課程</span>
+            <h4 class="course-title" style="font-size: 1.16rem; margin-bottom: 6px;" id="res-secondary-title"></h4>
+            <p class="course-desc" style="font-size: 0.9rem; margin-bottom: 10px;" id="res-secondary-desc"></p>
+            <div class="tags-wrap" id="res-secondary-tags"></div>
+          </div>
+
+          <!-- 留下資料・預約體驗表單 (寫入 Google 試算表) -->
+          <form class="lead-form-card" id="lead-form">
+            <div class="lead-form-title">📩 留下資料・預約專屬體驗</div>
+            <p class="lead-form-sub">
+              送出後將自動把寶貝的「主推課程、備選課程與配對結果」傳送給老師安排體驗課。
+            </p>
+            <div class="lead-form-grid">
+              <div class="form-field">
+                <label for="lead-name">家長稱呼 *</label>
+                <input class="form-input" id="lead-name" name="parentName" type="text" required placeholder="例如：王小姐" />
+              </div>
+              <div class="form-field">
+                <label for="lead-phone">聯絡電話 *</label>
+                <input class="form-input" id="lead-phone" name="phone" type="tel" required placeholder="例如：0912-345-678" />
+              </div>
+              <div class="form-field full">
+                <label for="lead-email">電子信箱（選填）</label>
+                <input class="form-input" id="lead-email" name="email" type="email" placeholder="example@gmail.com" />
+              </div>
+              <div class="form-field full">
+                <label for="lead-note">想問老師的問題或備註（選填）</label>
+                <input class="form-input" id="lead-note" name="note" type="text" placeholder="例如：想了解週六上午的體驗名額" />
+              </div>
+            </div>
+            <div style="margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+              <button class="btn btn-green" id="btn-submit-lead" type="submit" style="padding: 12px 24px; font-size: 0.94rem;">
+                送出配對結果並預約
+              </button>
+              <span class="form-status" id="lead-form-status" aria-live="polite"></span>
+            </div>
+          </form>
+
+          <!-- 行動按鈕區 -->
+          <div class="result-actions">
+            <a class="btn btn-primary" href="https://www.letsplaytheatre.com/course" target="_blank" rel="noopener noreferrer">
+              🎟️ 前往預約體驗
+            </a>
+            <button class="btn btn-green" id="btn-download-card" type="button">
+              📥 下載專屬配對結果圖卡
+            </button>
+            <button class="btn btn-outline" id="btn-result-catalog" type="button">
+              📚 瀏覽全部課程總覽
+            </button>
+            <button class="btn btn-outline" id="btn-restart" type="button">
+              🔄 重新配對一次
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 全部課程總覽牆 -->
+      <section class="view" id="view-catalog" aria-label="全部課程總覽">
+        <div class="card">
+          <div class="catalog-header">
+            <div>
+              <h2 style="font-size: 1.45rem; font-weight: 800;">全部課程總覽牆</h2>
+              <p style="font-size: 0.88rem; color: var(--text-muted);">
+                遊戲英語 Let's Play Theatre 6 門真實課程一次看
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-outline" id="btn-catalog-back" type="button" style="padding: 9px 16px; font-size: 0.86rem;">
+                ← 返回
+              </button>
+              <button class="btn btn-primary" id="btn-catalog-start" type="button" style="padding: 9px 16px; font-size: 0.86rem;">
+                重新配對
+              </button>
+            </div>
+          </div>
+
+          <div class="catalog-grid" id="catalog-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 低調機構資訊頁尾 -->
+    <footer class="app-footer">
+      遊戲英語 Let's Play Theatre｜電話：<a href="tel:0225178609">02-25178609</a>｜<a href="mailto:letsplaytheatre2013@gmail.com">letsplaytheatre2013@gmail.com</a>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. 真實課程資料庫 (6 門課程)
+         ===================================================================== */
+      const COURSES = {
+        weekday_preschool: {
+          id: "weekday_preschool",
+          schedule: "平日班",
+          title: "【平日】幼兒半天班",
+          desc: "每日主題式律動與角色扮演、Phonics、故事遊戲與 PE 課，在沉浸式情境中建立語感、自信與表達力。",
+          highlights: ["每日主題沉浸", "Phonics 自然發音", "PE 體能結合", "自信開口表達"]
+        },
+        weekday_elementary: {
+          id: "weekday_elementary",
+          schedule: "平日班",
+          title: "【平日】國小課後班",
+          desc: "紮實的聽說讀寫練習、英語戲劇、ACTC 程式遊戲培養邏輯思維、SEL 情緒培養，由 15 年以上教學經驗團隊與專業戲劇指導授課。",
+          highlights: ["聽說讀寫紮實", "ACTC 程式遊戲", "SEL 情緒培養", "15年以上教學團隊"]
+        },
+        sat_parent_child: {
+          id: "sat_parent_child",
+          schedule: "週六班",
+          title: "【週六】親子律動課",
+          desc: "家長全程陪同，結合音樂律動、互動遊戲與手作，訓練大小肌肉發展與基礎英語單字口說啟蒙。",
+          highlights: ["家長全程陪同", "音樂律動手作", "大小肌肉發展", "單字口說啟蒙"]
+        },
+        sat_picturebook: {
+          id: "sat_picturebook",
+          schedule: "週六班",
+          title: "【週六】繪本課",
+          desc: "透過戲劇遊戲與情境引導，將靜態繪本轉化為動態角色扮演，練習基礎句型與肢體演繹。",
+          highlights: ["動態繪本演繹", "戲劇情境引導", "基礎句型練習", "肢體表達開發"]
+        },
+        sat_drama: {
+          id: "sat_drama",
+          schedule: "週六班",
+          title: "【週六】戲劇課",
+          desc: "運用生活化故事與歌曲強化身體記憶，藉由劇本排練與對話演練，訓練舞台表現力、膽量與英語口說流暢度。",
+          highlights: ["劇本排練演出", "身體記憶法", "舞台膽量訓練", "口說流暢度"]
+        },
+        sat_unscripted: {
+          id: "sat_unscripted",
+          schedule: "週六班",
+          title: "【週六】English Unscripted 英語不設限",
+          desc: "進階即興表達與創意口說探索，打破腳本框架，培養臨場反應與自然英語思維。",
+          highlights: ["進階即興表達", "打破腳本框架", "臨場反應力", "自然英語思維"]
+        }
+      };
+
+      /* =====================================================================
+         2. 四關劇本問答與權重設計
+         ===================================================================== */
+      const QUESTIONS = [
+        {
+          badge: "幕啟 · 第一關",
+          stepLabel: "1. 年齡階段",
+          title: "寶貝現在是哪個成長階段呢？",
+          hint: "選擇目前最適合寶貝的年齡與學習階段",
+          options: [
+            {
+              key: "A",
+              label: "幼幼小可愛（親子共學階段）",
+              sub: "喜歡爸媽陪伴、從遊戲與音樂啟蒙",
+              weights: { sat_parent_child: 5, sat_picturebook: 2 },
+              reason: "適合親子共學啟蒙"
+            },
+            {
+              key: "B",
+              label: "幼兒園寶貝（準備開啟每日英語）",
+              sub: "適合在沉浸式環境中培養語感與表達",
+              weights: { weekday_preschool: 5, sat_picturebook: 3, sat_drama: 2 },
+              reason: "契合幼兒園黃金語感期"
+            },
+            {
+              key: "C",
+              label: "國小學齡（想紮實聽說讀寫與邏輯）",
+              sub: "兼顧學科基礎、戲劇表現與思維能力",
+              weights: { weekday_elementary: 5, sat_drama: 3, sat_unscripted: 2 },
+              reason: "專為國小學齡規劃"
+            },
+            {
+              key: "D",
+              label: "進階表達 / 喜歡即興挑戰的孩子",
+              sub: "不喜歡死背台詞，享受自由創意發揮",
+              weights: { sat_unscripted: 6, sat_drama: 3 },
+              reason: "符合進階即興挑戰需求"
+            }
+          ]
+        },
+        {
+          badge: "第二幕 · 第二關",
+          stepLabel: "2. 上課時間",
+          title: "家裡最方便安排的冒險時段？",
+          hint: "我們會依據您的作息偏好調整推薦比重",
+          options: [
+            {
+              key: "A",
+              label: "平日白天 / 放學課後（規律沉浸）",
+              sub: "透過規律的平日接觸建立穩定語感",
+              weights: { weekday_preschool: 4, weekday_elementary: 4 },
+              reason: "符合平日規律沉浸時段"
+            },
+            {
+              key: "B",
+              label: "週六時段（週末充實才藝）",
+              sub: "把握週末黃金時間，快樂玩戲劇學英語",
+              weights: { sat_parent_child: 3, sat_picturebook: 3, sat_drama: 3, sat_unscripted: 3 },
+              reason: "符合週六才藝時段"
+            },
+            {
+              key: "C",
+              label: "都可以，看哪門課最適合！",
+              sub: "彈性安排，以孩子的學習需求為優先",
+              weights: {
+                weekday_preschool: 1,
+                weekday_elementary: 1,
+                sat_parent_child: 1,
+                sat_picturebook: 1,
+                sat_drama: 1,
+                sat_unscripted: 1
+              },
+              reason: "彈性時段精準適配"
+            }
+          ]
+        },
+        {
+          badge: "第三幕 · 第三關",
+          stepLabel: "3. 學習偏好",
+          title: "哪一種「玩中學」方式最讓寶貝眼睛發亮？",
+          hint: "挑選最能點燃孩子熱情的互動方式",
+          options: [
+            {
+              key: "A",
+              label: "音樂律動、手作與爸媽一起闖關",
+              sub: "在歌聲、感官手作與溫暖陪伴中探索",
+              weights: { sat_parent_child: 5, sat_picturebook: 2 },
+              reason: "熱愛音樂律動與手作"
+            },
+            {
+              key: "B",
+              label: "繪本故事變成動態角色扮演",
+              sub: "走進故事書裡，用肢體與句型演活角色",
+              weights: { sat_picturebook: 5, weekday_preschool: 2, sat_drama: 2 },
+              reason: "喜歡動態繪本角色扮演"
+            },
+            {
+              key: "C",
+              label: "站上舞台排練劇本、鍛鍊膽量與口說",
+              sub: "透過故事歌曲強化身體記憶與自信表現",
+              weights: { sat_drama: 5, sat_unscripted: 3 },
+              reason: "享受舞台排練與演出"
+            },
+            {
+              key: "D",
+              label: "每日主題沉浸、自然發音與體能 PE 結合",
+              sub: "動靜皆宜，從生活中自然習得 Phonics",
+              weights: { weekday_preschool: 5, sat_picturebook: 2 },
+              reason: "適合每日主題＋PE 沉浸"
+            },
+            {
+              key: "E",
+              label: "英語戲劇＋邏輯程式遊戲（ACTC）＋情緒培養（SEL）",
+              sub: "多元跨領域整合，培養未來關鍵素養",
+              weights: { weekday_elementary: 6, sat_unscripted: 2 },
+              reason: "結合 ACTC 邏輯與 SEL 培養"
+            }
+          ]
+        },
+        {
+          badge: "終幕 · 第四關",
+          stepLabel: "4. 期待收穫",
+          title: "家長最希望寶貝在這個學期帶回什麼超能力？",
+          hint: "最後一關！馬上揭曉寶貝的專屬舞台",
+          options: [
+            {
+              key: "A",
+              label: "建立英語語感、自信開口不害羞",
+              sub: "讓孩子自然把英語當成表達的工具",
+              weights: { weekday_preschool: 4, sat_picturebook: 3, sat_unscripted: 2 },
+              reason: "聚焦英語語感與自信"
+            },
+            {
+              key: "B",
+              label: "身體協調、感官探索與親子默契",
+              sub: "大小肌肉發展與珍貴的週末共學時光",
+              weights: { sat_parent_child: 5, sat_picturebook: 2 },
+              reason: "強化感官探索與親子默契"
+            },
+            {
+              key: "C",
+              label: "舞台表現力、聲音表達與流暢對話",
+              sub: "鍛鍊膽量與臨場反應，展現耀眼魅力",
+              weights: { sat_drama: 5, sat_unscripted: 4 },
+              reason: "提升舞台表現力與流暢對話"
+            },
+            {
+              key: "D",
+              label: "紮實學科基礎、邏輯思維與人際互動",
+              sub: "聽說讀寫穩健前進，同時學會情緒覺察",
+              weights: { weekday_elementary: 5, sat_drama: 1 },
+              reason: "兼顧學科基礎與邏輯思維"
+            }
+          ]
+        }
+      ];
+
+      /* =====================================================================
+         3. 應用狀態管理
+         ===================================================================== */
+      const state = {
+        currentView: "welcome",
+        previousView: "welcome",
+        currentQuestionIndex: 0,
+        answers: [], // 儲存每題選擇的 option index
+        soundEnabled: false,
+        theme: "dark",
+        lastResult: null
+      };
+
+      /* =====================================================================
+         4. Web Audio API 合成音效引擎 (無外部音檔)
+         ===================================================================== */
+      const AudioFX = (function () {
+        let ctx = null;
+
+        function ensureContext() {
+          if (!state.soundEnabled) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            ctx = new AudioCtx();
+          }
+          if (ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function playTone(freq, duration, type = "sine", gainVal = 0.08, delay = 0) {
+          const ac = ensureContext();
+          if (!ac) return;
+          const now = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        return {
+          click() {
+            playTone(620, 0.09, "triangle", 0.09, 0);
+            playTone(880, 0.07, "sine", 0.05, 0.03);
+          },
+          flip() {
+            playTone(420, 0.08, "sine", 0.06, 0);
+            playTone(580, 0.1, "triangle", 0.07, 0.06);
+          },
+          cheer() {
+            // 明亮愉悅的過關和弦琶音
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, idx) => {
+              playTone(n, 0.28, "triangle", 0.08, idx * 0.085);
+            });
+          }
+        };
+      })();
+
+      /* =====================================================================
+         5. DOM 元素快取
+         ===================================================================== */
+      const views = {
+        welcome: document.getElementById("view-welcome"),
+        quiz: document.getElementById("view-quiz"),
+        result: document.getElementById("view-result"),
+        catalog: document.getElementById("view-catalog")
+      };
+
+      const el = {
+        soundToggle: document.getElementById("sound-toggle"),
+        soundIcon: document.getElementById("sound-icon"),
+        soundLabel: document.getElementById("sound-label"),
+        themeToggle: document.getElementById("theme-toggle"),
+        themeIcon: document.getElementById("theme-icon"),
+        themeLabel: document.getElementById("theme-label"),
+        brandHome: document.getElementById("brand-home"),
+        btnStart: document.getElementById("btn-start"),
+        btnWelcomeCatalog: document.getElementById("btn-welcome-catalog"),
+        progressText: document.getElementById("progress-text"),
+        progressPercent: document.getElementById("progress-percent"),
+        progressFill: document.getElementById("progress-fill"),
+        progressSteps: document.getElementById("progress-steps"),
+        qBadge: document.getElementById("q-badge"),
+        qTitle: document.getElementById("q-title"),
+        qHint: document.getElementById("q-hint"),
+        qOptions: document.getElementById("q-options"),
+        btnPrev: document.getElementById("btn-prev"),
+        btnQuizHome: document.getElementById("btn-quiz-home"),
+        resPrimaryTitle: document.getElementById("res-primary-title"),
+        resPrimaryDesc: document.getElementById("res-primary-desc"),
+        resPrimaryTags: document.getElementById("res-primary-tags"),
+        resSecondaryTitle: document.getElementById("res-secondary-title"),
+        resSecondaryDesc: document.getElementById("res-secondary-desc"),
+        resSecondaryTags: document.getElementById("res-secondary-tags"),
+        btnDownloadCard: document.getElementById("btn-download-card"),
+        btnResultCatalog: document.getElementById("btn-result-catalog"),
+        btnRestart: document.getElementById("btn-restart"),
+        catalogGrid: document.getElementById("catalog-grid"),
+        btnCatalogBack: document.getElementById("btn-catalog-back"),
+        btnCatalogStart: document.getElementById("btn-catalog-start"),
+        leadForm: document.getElementById("lead-form"),
+        leadName: document.getElementById("lead-name"),
+        leadPhone: document.getElementById("lead-phone"),
+        leadEmail: document.getElementById("lead-email"),
+        leadNote: document.getElementById("lead-note"),
+        btnSubmitLead: document.getElementById("btn-submit-lead"),
+        leadFormStatus: document.getElementById("lead-form-status"),
+        toast: document.getElementById("toast")
+      };
+
+      /* Google Apps Script 網頁應用程式網址 */
+      const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwOIS_EuBGq1OsHSywlqIZf_PXABhtwqeNtTE_oo-GPchM0aA7_auegyN_mqHPJbGA5/exec";
+
+      /* =====================================================================
+         6. 畫面切換與提示訊息
+         ===================================================================== */
+      function showView(viewName) {
+        state.previousView = state.currentView;
+        state.currentView = viewName;
+        Object.keys(views).forEach((key) => {
+          views[key].classList.toggle("active", key === viewName);
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.remove("show");
+        }, 2600);
+      }
+
+      /* =====================================================================
+         7. 問答渲染與配對計算邏輯
+         ===================================================================== */
+      function renderQuestion() {
+        const idx = state.currentQuestionIndex;
+        const q = QUESTIONS[idx];
+        const total = QUESTIONS.length;
+        const pct = Math.round(((idx + 1) / total) * 100);
+
+        el.progressText.textContent = `第 ${idx + 1} 關 / 共 ${total} 關`;
+        el.progressPercent.textContent = `${pct}%`;
+        el.progressFill.style.width = `${pct}%`;
+
+        Array.from(el.progressSteps.children).forEach((span, i) => {
+          span.classList.toggle("active", i <= idx);
+        });
+
+        el.qBadge.textContent = q.badge;
+        el.qTitle.textContent = q.title;
+        el.qHint.textContent = q.hint;
+        el.btnPrev.disabled = idx === 0;
+
+        el.qOptions.innerHTML = "";
+        q.options.forEach((opt, optIdx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "option-btn";
+          if (state.answers[idx] === optIdx) {
+            btn.classList.add("selected");
+          }
+
+          btn.innerHTML = `
+            <span class="option-key">${opt.key}</span>
+            <span class="option-content">
+              <span>${opt.label}</span>
+              <span class="option-sub">${opt.sub}</span>
+            </span>
+          `;
+
+          btn.addEventListener("click", () => handleOptionSelect(optIdx, btn));
+          el.qOptions.appendChild(btn);
+        });
+      }
+
+      let advancing = false;
+      function handleOptionSelect(optIdx, btnEl) {
+        if (advancing) return;
+        advancing = true;
+        AudioFX.click();
+
+        Array.from(el.qOptions.children).forEach((child) => child.classList.remove("selected"));
+        btnEl.classList.add("selected");
+        state.answers[state.currentQuestionIndex] = optIdx;
+
+        setTimeout(() => {
+          advancing = false;
+          if (state.currentQuestionIndex < QUESTIONS.length - 1) {
+            state.currentQuestionIndex += 1;
+            AudioFX.flip();
+            renderQuestion();
+          } else {
+            computeAndShowResult();
+          }
+        }, 280);
+      }
+
+      function computeAndShowResult() {
+        const scores = {};
+        const reasonsByCourse = {};
+
+        Object.keys(COURSES).forEach((id) => {
+          scores[id] = 0;
+          reasonsByCourse[id] = [];
+        });
+
+        state.answers.forEach((optIdx, qIdx) => {
+          const opt = QUESTIONS[qIdx].options[optIdx];
+          if (!opt) return;
+          Object.entries(opt.weights).forEach(([courseId, pts]) => {
+            scores[courseId] = (scores[courseId] || 0) + pts;
+            if (pts >= 2 && opt.reason && !reasonsByCourse[courseId].includes(opt.reason)) {
+              reasonsByCourse[courseId].push(opt.reason);
+            }
+          });
+        });
+
+        const sorted = Object.keys(COURSES).sort((a, b) => scores[b] - scores[a]);
+        const primary = COURSES[sorted[0]];
+        const secondary = COURSES[sorted[1]];
+
+        const primaryReasons = reasonsByCourse[primary.id].length > 0
+          ? reasonsByCourse[primary.id].slice(0, 4)
+          : primary.highlights.slice(0, 3);
+
+        const secondaryReasons = reasonsByCourse[secondary.id].length > 0
+          ? reasonsByCourse[secondary.id].slice(0, 3)
+          : secondary.highlights.slice(0, 3);
+
+        state.lastResult = { primary, secondary, primaryReasons, secondaryReasons };
+
+        el.resPrimaryTitle.textContent = primary.title;
+        el.resPrimaryDesc.textContent = primary.desc;
+        el.resPrimaryTags.innerHTML = primaryReasons
+          .map((t) => `<span class="tag-pill">✓ ${t}</span>`)
+          .join("");
+
+        el.resSecondaryTitle.textContent = secondary.title;
+        el.resSecondaryDesc.textContent = secondary.desc;
+        el.resSecondaryTags.innerHTML = secondaryReasons
+          .map((t) => `<span class="tag-pill" style="background: var(--badge-bg); color: var(--gold-500); border-color: var(--border-subtle);">★ ${t}</span>`)
+          .join("");
+
+        showView("result");
+        AudioFX.cheer();
+        launchConfetti();
+      }
+
+      /* =====================================================================
+         8. 全部課程總覽牆渲染
+         ===================================================================== */
+      function renderCatalog() {
+        const highlightId = state.lastResult ? state.lastResult.primary.id : null;
+        el.catalogGrid.innerHTML = Object.values(COURSES)
+          .map((c) => {
+            const isTop = c.id === highlightId;
+            return `
+              <article class="course-wall-item ${isTop ? "highlight" : ""}">
+                <div>
+                  <div class="course-wall-meta">
+                    <span class="schedule-chip">${c.schedule}</span>
+                    ${isTop ? `<span class="crown-tag" style="margin:0; font-size:0.7rem; padding:3px 9px;">👑 推薦首選</span>` : ""}
+                  </div>
+                  <h3 style="font-size: 1.08rem; font-weight: 800; margin-bottom: 6px;">${c.title}</h3>
+                  <p style="font-size: 0.88rem; color: var(--text-secondary);">${c.desc}</p>
+                </div>
+                <div>
+                  <div class="tags-wrap" style="margin-bottom: 12px;">
+                    ${c.highlights.map((h) => `<span class="tag-pill" style="font-size:0.72rem; padding:3px 9px;">${h}</span>`).join("")}
+                  </div>
+                  <a class="btn btn-outline" href="https://www.letsplaytheatre.com/course" target="_blank" rel="noopener noreferrer" style="width:100%; padding:9px 14px; font-size:0.86rem;">
+                    前往課程詳情與體驗 →
+                  </a>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      /* =====================================================================
+         9. 原生 HTML5 Canvas 繪製並下載專屬配對結果圖卡 (PNG)
+         ===================================================================== */
+      function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+        const chars = text.split("");
+        let line = "";
+        let currentY = y;
+        for (let i = 0; i < chars.length; i++) {
+          const testLine = line + chars[i];
+          if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+            ctx.fillText(line, x, currentY);
+            line = chars[i];
+            currentY += lineHeight;
+          } else {
+            line = testLine;
+          }
+        }
+        ctx.fillText(line, x, currentY);
+        return currentY + lineHeight;
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function downloadResultCard() {
+        if (!state.lastResult) return;
+        const { primary, secondary, primaryReasons } = state.lastResult;
+
+        const canvas = document.createElement("canvas");
+        const W = 1080;
+        const H = 1350;
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+
+        // 背景深海軍藍漸層
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, "#0F2440");
+        bgGrad.addColorStop(0.55, "#0B192C");
+        bgGrad.addColorStop(1, "#060E1A");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // 裝飾性舞台光暈
+        const glow = ctx.createRadialGradient(W * 0.5, 160, 40, W * 0.5, 160, 460);
+        glow.addColorStop(0, "rgba(212, 175, 55, 0.25)");
+        glow.addColorStop(1, "rgba(212, 175, 55, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        // 外框金線
+        ctx.strokeStyle = "rgba(212, 175, 55, 0.55)";
+        ctx.lineWidth = 4;
+        drawRoundedRect(ctx, 48, 48, W - 96, H - 96, 36);
+        ctx.stroke();
+
+        // 標題區
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#D4AF37";
+        ctx.font = "bold 30px 'PingFang TC', 'Noto Sans TC', sans-serif";
+        ctx.fillText("LET'S PLAY THEATRE 遊戲英語", W / 2, 138);
+
+        ctx.fillStyle = "#F7F3E9";
+        ctx.font = "bold 56px 'PingFang TC', 'Noto Sans TC', sans-serif";
+        ctx.fillText("專屬課程尋寶配對結果", W / 2, 218);
+
+        // 分隔金線
+        ctx.fillStyle = "#D4AF37";
+        ctx.fillRect(W / 2 - 90, 250, 180, 4);
+
+        // 主推課程卡片
+        ctx.fillStyle = "rgba(19, 39, 66, 0.94)";
+        drawRoundedRect(ctx, 96, 300, W - 192, 520, 30);
+        ctx.fill();
+        ctx.strokeStyle = "#D4AF37";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#D4AF37";
+        drawRoundedRect(ctx, 146, 348, 250, 48, 24);
+        ctx.fill();
+        ctx.fillStyle = "#0B192C";
+        ctx.font = "bold 24px 'PingFang TC', 'Noto Sans TC', sans-serif";
+        ctx.fillText("👑 最速配主推課程", 170, 381);
+
+        ctx.fillStyle = "#F7F3E9";
+        ctx.font = "bold 46px 'PingFang TC', 'Noto Sans TC', sans-serif";
+        let nextY = wrapCanvasText(ctx, primary.title, 146, 466, W - 292, 60);
+
+        ctx.fillStyle = "#D2D8E2";
+        ctx.font = "30px 'PingFang TC', 'Noto Sans TC', sans-serif";
+        nextY = wrapCanvasText(ctx, primary.desc, 146, nextY + 18, W - 292, 48);
+
+        // 推薦標籤
+        ctx.fillStyle = "#9AA7BA";
+        ctx.font = "bold 24px 'PingFang TC', 'Noto Sans TC', sans-serif";
+        ctx.fillText("推薦亮點：", 146, nextY + 34);
+
+        let tagX = 146;
+        let tagY = nextY + 56;
+        ctx.font = "bold 24px 'PingFang TC', 'Noto Sans TC', sans-serif";
+        primaryReasons.forEach((reason) => {
+          const textW = ctx.measureText("✓ " + reason).width + 38;
+          if (tagX + textW > W - 146) {
+            tagX = 146;
+            tagY += 58;
+          }
+          ctx.fillStyle = "rgba(46, 125, 91, 0.35)";
+          drawRoundedRect(ctx, tagX, tagY, textW, 44, 22);
+          ctx.fill();
+          ctx.strokeStyle = "#38986F";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = "#A9E5C9";
+          ctx.fillText("✓ " + reason, tagX + 19, tagY + 30);
+          tagX += textW + 14;
+        });
+
+        // 備選課程卡片
+        ctx.fillStyle = "rgba(29, 54, 88, 0.55)";
+        drawRoundedRect(ctx, 96, 860, W - 192, 230, 26);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(212, 175, 55, 0.35)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#D4AF37";
+        ctx.font = "bold 24px 'PingFang TC', 'Noto Sans TC', sans-serif";
+        ctx.fillText("✨ 加值備選課程", 146, 916);
+
+        ctx.fillStyle = "#F7F3E9";
+        ctx.font = "bold 36px 'PingFang TC', 'Noto Sans TC', sans-serif";
+        ctx.fillText(secondary.title, 146, 974);
+
+        ctx.fillStyle = "#D2D8E2";
+        ctx.font = "25px 'PingFang TC', 'Noto Sans TC', sans-serif";
+        wrapCanvasText(ctx, secondary.desc, 146, 1022, W - 292, 38);
+
+        // 底部聯絡資訊
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#D4AF37";
+        ctx.font = "bold 26px 'PingFang TC', 'Noto Sans TC', sans-serif";
+        ctx.fillText("立即預約體驗：www.letsplaytheatre.com/course", W / 2, 1175);
+
+        ctx.fillStyle = "#9AA7BA";
+        ctx.font = "24px 'PingFang TC', 'Noto Sans TC', sans-serif";
+        ctx.fillText("遊戲英語 Let's Play Theatre｜電話：02-25178609", W / 2, 1222);
+        ctx.fillText("letsplaytheatre2013@gmail.com", W / 2, 1260);
+
+        // 下載
+        const link = document.createElement("a");
+        link.download = `LetsPlayTheatre_專屬配對結果.png`;
+        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        AudioFX.click();
+        showToast("已為您下載專屬配對結果圖卡！");
+      }
+
+      /* =====================================================================
+         10. Canvas 背景漂浮星光粒子動畫
+         ===================================================================== */
+      const ambientCanvas = document.getElementById("ambient-canvas");
+      const ambientCtx = ambientCanvas.getContext("2d");
+      let stars = [];
+
+      function resizeCanvases() {
+        ambientCanvas.width = window.innerWidth;
+        ambientCanvas.height = window.innerHeight;
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+        initStars();
+      }
+
+      function initStars() {
+        const count = Math.min(48, Math.floor((window.innerWidth * window.innerHeight) / 22000));
+        stars = Array.from({ length: count }, () => ({
+          x: Math.random() * ambientCanvas.width,
+          y: Math.random() * ambientCanvas.height,
+          r: Math.random() * 2.2 + 0.6,
+          vy: -(Math.random() * 0.25 + 0.08),
+          vx: (Math.random() - 0.5) * 0.14,
+          alpha: Math.random() * 0.55 + 0.2,
+          phase: Math.random() * Math.PI * 2,
+          color: Math.random() > 0.3 ? "#D4AF37" : "#2E7D5B"
+        }));
+      }
+
+      function animateAmbient() {
+        ambientCtx.clearRect(0, 0, ambientCanvas.width, ambientCanvas.height);
+        stars.forEach((s) => {
+          s.y += s.vy;
+          s.x += s.vx;
+          s.phase += 0.02;
+          if (s.y < -10) s.y = ambientCanvas.height + 10;
+          if (s.x < -10) s.x = ambientCanvas.width + 10;
+          if (s.x > ambientCanvas.width + 10) s.x = -10;
+
+          const twinkle = s.alpha * (0.6 + 0.4 * Math.sin(s.phase));
+          ambientCtx.beginPath();
+          ambientCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ambientCtx.fillStyle = s.color;
+          ambientCtx.globalAlpha = state.theme === "light" ? twinkle * 0.5 : twinkle;
+          ambientCtx.fill();
+        });
+        ambientCtx.globalAlpha = 1;
+        requestAnimationFrame(animateAmbient);
+      }
+
+      /* =====================================================================
+         11. Canvas 結果頁慶祝彩帶動畫
+         ===================================================================== */
+      const confettiCanvas = document.getElementById("confetti-canvas");
+      const confettiCtx = confettiCanvas.getContext("2d");
+      let confettiPieces = [];
+      let confettiRaf = null;
+
+      function launchConfetti() {
+        const colors = ["#D4AF37", "#F0D77B", "#2E7D5B", "#4BB386", "#F7F3E9"];
+        confettiPieces = Array.from({ length: 90 }, () => ({
+          x: Math.random() * confettiCanvas.width,
+          y: -20 - Math.random() * 140,
+          w: Math.random() * 10 + 6,
+          h: Math.random() * 6 + 4,
+          vy: Math.random() * 3.2 + 2.4,
+          vx: (Math.random() - 0.5) * 2.6,
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1
+        }));
+
+        if (confettiRaf) cancelAnimationFrame(confettiRaf);
+        animateConfetti();
+      }
+
+      function animateConfetti() {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        let activeCount = 0;
+
+        confettiPieces.forEach((p) => {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.rot += p.vrot;
+          if (p.y > confettiCanvas.height * 0.78) {
+            p.alpha -= 0.02;
+          }
+          if (p.alpha > 0) {
+            activeCount++;
+            confettiCtx.save();
+            confettiCtx.translate(p.x, p.y);
+            confettiCtx.rotate((p.rot * Math.PI) / 180);
+            confettiCtx.globalAlpha = Math.max(0, p.alpha);
+            confettiCtx.fillStyle = p.color;
+            confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            confettiCtx.restore();
+          }
+        });
+
+        if (activeCount > 0) {
+          confettiRaf = requestAnimationFrame(animateConfetti);
+        } else {
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          confettiRaf = null;
+        }
+      }
+
+      /* =====================================================================
+         12. 事件綁定
+         ===================================================================== */
+      function resetAndStartQuiz() {
+        state.currentQuestionIndex = 0;
+        state.answers = [];
+        AudioFX.flip();
+        renderQuestion();
+        showView("quiz");
+      }
+
+      el.btnStart.addEventListener("click", resetAndStartQuiz);
+      el.btnRestart.addEventListener("click", resetAndStartQuiz);
+      el.btnCatalogStart.addEventListener("click", resetAndStartQuiz);
+
+      el.btnPrev.addEventListener("click", () => {
+        if (state.currentQuestionIndex > 0) {
+          state.currentQuestionIndex -= 1;
+          AudioFX.click();
+          renderQuestion();
+        }
+      });
+
+      el.btnQuizHome.addEventListener("click", () => {
+        AudioFX.click();
+        showView("welcome");
+      });
+
+      el.brandHome.addEventListener("click", () => {
+        AudioFX.click();
+        showView("welcome");
+      });
+      el.brandHome.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          showView("welcome");
+        }
+      });
+
+      el.btnWelcomeCatalog.addEventListener("click", () => {
+        AudioFX.click();
+        renderCatalog();
+        showView("catalog");
+      });
+
+      el.btnResultCatalog.addEventListener("click", () => {
+        AudioFX.click();
+        renderCatalog();
+        showView("catalog");
+      });
+
+      el.btnCatalogBack.addEventListener("click", () => {
+        AudioFX.click();
+        showView(state.previousView === "result" ? "result" : "welcome");
+      });
+
+      el.btnDownloadCard.addEventListener("click", downloadResultCard);
+
+      /* =====================================================================
+         13. 送出預約表單至 Google 試算表 (避開 CORS 預檢)
+         ===================================================================== */
+      el.leadForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!state.lastResult) {
+          showToast("請先完成 4 關配對再送出資料喔！");
+          return;
+        }
+
+        const payload = {
+          parentName: el.leadName.value.trim(),
+          phone: el.leadPhone.value.trim(),
+          email: el.leadEmail.value.trim(),
+          note: el.leadNote.value.trim(),
+          primaryCourse: state.lastResult.primary.title,
+          secondaryCourse: state.lastResult.secondary.title,
+          primaryReasons: state.lastResult.primaryReasons,
+          q1: QUESTIONS[0].options[state.answers[0]]?.label || "",
+          q2: QUESTIONS[1].options[state.answers[1]]?.label || "",
+          q3: QUESTIONS[2].options[state.answers[2]]?.label || "",
+          q4: QUESTIONS[3].options[state.answers[3]]?.label || ""
+        };
+
+        el.btnSubmitLead.disabled = true;
+        el.btnSubmitLead.textContent = "傳送中...";
+        el.leadFormStatus.classList.remove("error");
+        el.leadFormStatus.textContent = "";
+
+        try {
+          // 尚未替換網址時的友善提示
+          if (GAS_WEBAPP_URL.includes("YOUR_DEPLOYMENT_ID")) {
+            throw new Error("尚未填入您的 Google Apps Script 部署網址（GAS_WEBAPP_URL）");
+          }
+
+          // 使用 no-cors + text/plain 送出，避免瀏覽器對 GAS 觸發 CORS Preflight 阻擋
+          await fetch(GAS_WEBAPP_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+          });
+
+          AudioFX.cheer();
+          el.leadForm.reset();
+          el.leadFormStatus.textContent = "✓ 已送出！老師收到後將盡快與您聯繫。";
+          showToast("預約資料已成功送出！");
+        } catch (err) {
+          el.leadFormStatus.classList.add("error");
+          el.leadFormStatus.textContent = err.message || "送出失敗，請稍後再試。";
+          showToast("送出未完成，請確認連線或 GAS 網址設定。");
+        } finally {
+          el.btnSubmitLead.disabled = false;
+          el.btnSubmitLead.textContent = "送出配對結果並預約";
+        }
+      });
+
+      // 音效開關
+      el.soundToggle.addEventListener("click", () => {
+        state.soundEnabled = !state.soundEnabled;
+        el.soundToggle.setAttribute("aria-pressed", String(state.soundEnabled));
+        el.soundIcon.textContent = state.soundEnabled ? "🔊" : "🔇";
+        el.soundLabel.textContent = state.soundEnabled ? "音效開" : "音效關";
+        if (state.soundEnabled) {
+          AudioFX.click();
+          showToast("已開啟舞台互動音效");
+        }
+      });
+
+      // 主題切換
+      el.themeToggle.addEventListener("click", () => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", state.theme);
+        el.themeIcon.textContent = state.theme === "dark" ? "☀️" : "🌙";
+        el.themeLabel.textContent = state.theme === "dark" ? "淺色" : "深色";
+        AudioFX.click();
+      });
+
+      window.addEventListener("resize", resizeCanvases);
+      resizeCanvases();
+      animateAmbient();
+    })();
+  </script>
+</body>
+</html>
