@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>太陽能電廠經營大亨 | Solar Power Plant Tycoon</title>
+  <style>
+    /* ==========================================================================
+       1. 設計系統與色彩變數 (深海軍藍、香檳金、永續綠)
+       ========================================================================== */
+    :root {
+      --bg-navy-dark: #070d19;
+      --bg-navy: #0c162b;
+      --bg-navy-card: rgba(16, 29, 54, 0.88);
+      --bg-navy-elevated: rgba(24, 42, 76, 0.92);
+      --border-gold: rgba(212, 175, 55, 0.35);
+      --border-subtle: rgba(255, 255, 255, 0.1);
+
+      --gold-primary: #e5c158;
+      --gold-light: #f6e092;
+      --gold-dark: #b38b22;
+
+      --green-primary: #10b981;
+      --green-light: #34d399;
+      --green-dark: #059669;
+
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --info: #38bdf8;
+
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+
+      --shadow-gold: 0 8px 28px rgba(212, 175, 55, 0.18);
+      --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #132547 0%, var(--bg-navy-dark) 65%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-navy-dark);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(229, 193, 88, 0.35);
+      border-radius: 99px;
+    }
+
+    /* ==========================================================================
+       2. 頂部導航與全域狀態列
+       ========================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(7, 13, 25, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-gold);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--gold-primary), var(--green-primary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 16px rgba(229, 193, 88, 0.4);
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, var(--gold-light), var(--gold-primary), var(--green-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-title p {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
+       3. 按鈕與通用元件樣式
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f3d474 0%, #d4af37 55%, #b58d22 100%);
+      color: #09111e;
+      box-shadow: 0 4px 15px rgba(212, 175, 55, 0.35);
+      font-weight: 700;
+    }
+    .btn-gold:hover:not(:disabled) {
+      box-shadow: 0 6px 22px rgba(229, 193, 88, 0.55);
+      filter: brightness(1.06);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35);
+    }
+    .btn-green:hover:not(:disabled) {
+      box-shadow: 0 6px 22px rgba(16, 185, 129, 0.55);
+      filter: brightness(1.08);
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border-gold);
+      color: var(--gold-light);
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: rgba(229, 193, 88, 0.14);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--border-subtle);
+      color: var(--text-main);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-lg {
+      padding: 13px 22px;
+      font-size: 1rem;
+      border-radius: var(--radius-md);
+    }
+
+    /* ==========================================================================
+       4. 主佈局網格 (響應式手機/平板/桌面)
+       ========================================================================== */
+    .main-container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 1024px) {
+      .main-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-navy-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(10px);
+    }
+
+    .card-gold {
+      border-color: var(--border-gold);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--green-light);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .badge-gold {
+      background: rgba(229, 193, 88, 0.16);
+      color: var(--gold-light);
+      border-color: rgba(229, 193, 88, 0.4);
+    }
+
+    /* ==========================================================================
+       5. Canvas 視覺模擬舞台區
+       ========================================================================== */
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border-gold);
+      background: #071124;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .canvas-wrapper {
+        height: 250px;
+      }
+    }
+
+    #plantCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .canvas-overlay-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      background: rgba(7, 13, 25, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(229, 193, 88, 0.35);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .canvas-overlay-bottom {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .event-banner {
+      background: rgba(12, 22, 43, 0.86);
+      border-left: 3px solid var(--gold-primary);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: var(--text-main);
+      max-width: 100%;
+      backdrop-filter: blur(6px);
+      transition: all 0.3s ease;
+    }
+
+    /* ==========================================================================
+       6. KPI 財務儀表板卡片
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .kpi-box {
+      background: rgba(7, 13, 25, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .kpi-box:hover {
+      border-color: rgba(229, 193, 88, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-value {
+      font-size: 1.18rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.3px;
+    }
+
+    .kpi-sub {
+      font-size: 0.72rem;
+      margin-top: 3px;
+      color: var(--text-dim);
+    }
+
+    .val-gold { color: var(--gold-light); }
+    .val-green { color: var(--green-light); }
+    .val-red { color: #f87171; }
+    .val-info { color: var(--info); }
+
+    /* 圖表 Canvas 容器 */
+    .chart-wrapper {
+      width: 100%;
+      height: 185px;
+      background: rgba(7, 13, 25, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: var(--radius-md);
+      padding: 8px;
+      position: relative;
+    }
+
+    #financeChart {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* ==========================================================================
+       7. 經營決策控制面板 (建置期與營運期)
+       ========================================================================== */
+    .control-group {
+      margin-bottom: 16px;
+      background: rgba(7, 13, 25, 0.45);
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .control-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .control-val {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--gold-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 自訂滑桿 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+      margin: 8px 0;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+      border: 2px solid #070d19;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(229, 193, 88, 0.6);
+      transition: transform 0.15s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"]:disabled::-webkit-slider-thumb {
+      background: #64748b;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .range-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    /* 選項卡片按鈕群 (售電策略 / 維運策略) */
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 480px) {
+      .option-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .option-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .option-card:hover:not(.disabled) {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(229, 193, 88, 0.4);
+    }
+
+    .option-card.active {
+      background: linear-gradient(145deg, rgba(229, 193, 88, 0.16), rgba(16, 185, 129, 0.12));
+      border-color: var(--gold-primary);
+      box-shadow: 0 0 15px rgba(229, 193, 88, 0.15);
+    }
+
+    .option-card.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .option-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .option-card.active .option-title {
+      color: var(--gold-light);
+    }
+
+    .option-desc {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* 建置前試算摘要框 */
+    .capex-summary {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(229, 193, 88, 0.1));
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.83rem;
+    }
+
+    .capex-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+    .capex-row:last-child {
+      margin-bottom: 0;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.15);
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       8. 年度財務報表與事件日誌
+       ========================================================================== */
+    .log-list {
+      max-height: 230px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .log-item {
+      background: rgba(7, 13, 25, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-left: 3px solid var(--green-primary);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      animation: slideIn 0.3s ease;
+    }
+
+    .log-item.warn { border-left-color: var(--warning); }
+    .log-item.danger { border-left-color: var(--danger); }
+    .log-item.gold { border-left-color: var(--gold-primary); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .log-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .log-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    /* ==========================================================================
+       9. 彈窗系統 (遊戲說明 / 歷史紀錄 / 結算成就圖卡)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 15, 0.82);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      background: #0d182e;
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius-lg);
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      position: relative;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: var(--text-main);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .close-btn:hover {
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+    }
+
+    .guide-section {
+      margin-bottom: 14px;
+    }
+    .guide-section h4 {
+      color: var(--green-light);
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+    }
+    .guide-section p, .guide-section li {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+    .guide-section ul {
+      padding-left: 18px;
+    }
+
+    .disclaimer-box {
+      background: rgba(229, 193, 88, 0.08);
+      border: 1px solid rgba(229, 193, 88, 0.3);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-size: 0.8rem;
+      color: var(--gold-light);
+      margin-top: 12px;
+    }
+
+    /* 成就圖卡預覽區 */
+    .share-card-preview {
+      width: 100%;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-gold);
+      overflow: hidden;
+      margin: 12px 0;
+      background: #070d19;
+      display: flex;
+      justify-content: center;
+    }
+
+    #achievementCanvas {
+      width: 100%;
+      max-width: 540px;
+      height: auto;
+      display: block;
+    }
+
+    /* 歷史紀錄表格 */
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .history-table th {
+      text-align: left;
+      padding: 8px;
+      color: var(--gold-light);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .history-table td {
+      padding: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+    }
+
+    /* Toast 提示訊息 (取代 alert) */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(12, 22, 43, 0.95);
+      border: 1px solid var(--gold-primary);
+      color: var(--text-main);
+      padding: 10px 18px;
+      border-radius: 99px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+      animation: toastPop 0.3s ease;
+    }
+
+    @keyframes toastPop {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       頂部導航列
+       ======================================================================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#070d19" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </div>
+      <div class="brand-title">
+        <h1>太陽能電廠經營大亨</h1>
+        <p>SOLAR ENERGY ASSET &amp; FINANCE TYCOON</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-ghost" id="btnSound" title="切換音效">
+        <span id="soundIcon">🔊</span> <span id="soundText">音效開啟</span>
+      </button>
+      <button class="btn btn-outline" id="btnGuide">📘 遊戲說明</button>
+      <button class="btn btn-outline" id="btnHistory">🏆 歷史與最高分</button>
+      <button class="btn btn-ghost" id="btnReset">🔄 重新開始</button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       主遊戲舞台
+       ======================================================================== -->
+  <main class="main-container">
+
+    <!-- 左側欄：即時 Canvas 動畫 + 財務儀表板 + 走勢圖 -->
+    <section class="left-column">
+      <div class="card card-gold">
+        <div class="card-header">
+          <div class="card-title">
+            <span>☀️ 案場即時監控與天候模擬</span>
+          </div>
+          <span class="badge badge-gold" id="phaseBadge">階段一：資本規劃與建置</span>
+        </div>
+
+        <!-- 互動式電廠 Canvas -->
+        <div class="canvas-wrapper">
+          <canvas id="plantCanvas"></canvas>
+
+          <div class="canvas-overlay-top">
+            <div class="hud-pill">
+              <span>📅 營運進度：</span>
+              <strong class="val-gold" id="hudYear">第 0 / 20 年</strong>
+            </div>
+            <div class="hud-pill">
+              <span id="hudWeatherIcon">🌤️</span>
+              <strong id="hudWeatherText">案場規劃中</strong>
+            </div>
+          </div>
+
+          <div class="canvas-overlay-bottom">
+            <div class="event-banner" id="hudEventBanner">
+              💡 提示：請在右側設定「電廠建置容量」與「銀行融資比例」，按下開工興建啟動 20 年售電計畫！
+            </div>
+          </div>
+        </div>
+
+        <!-- 四大核心財務指標 KPI -->
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label"><span>💰 可用現金餘額</span></div>
+            <div class="kpi-value val-gold" id="kpiCash">1,000 萬</div>
+            <div class="kpi-sub" id="kpiCashSub">初始自有資本 1,000 萬</div>
+          </div>
+
+          <div class="kpi-box">
+            <div class="kpi-label"><span>📈 累積投資報酬率</span></div>
+            <div class="kpi-value val-green" id="kpiRoi">0.0%</div>
+            <div class="kpi-sub" id="kpiRoiSub">相對自有本金淨報酬</div>
+          </div>
+
+          <div class="kpi-box">
+            <div class="kpi-label"><span>⚡ 上年度發電量</span></div>
+            <div class="kpi-value val-info" id="kpiGen">0 萬度</div>
+            <div class="kpi-sub" id="kpiGenSub">設備健康度 100%</div>
+          </div>
+
+          <div class="kpi-box">
+            <div class="kpi-label"><span>🏦 剩餘銀行貸款</span></div>
+            <div class="kpi-value" id="kpiDebt">0 萬</div>
+            <div class="kpi-sub" id="kpiDebtSub">年利率 2.5% 本息均攤</div>
+          </div>
+        </div>
+
+        <!-- 20年現金流與淨值走勢圖 Canvas -->
+        <div class="card-header" style="margin-top: 6px; margin-bottom: 10px;">
+          <div class="card-title" style="font-size: 0.9rem;">📊 20 年現金流與股東淨值走勢圖</div>
+          <span style="font-size: 0.74rem; color: var(--text-muted);">金色線：現金餘額 ｜ 綠色柱：年度淨現金流</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="financeChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右側欄：經營決策控制台 + 年度營運損益日誌 -->
+    <section class="right-column">
+      <div class="card card-gold" style="margin-bottom: 18px;">
+        <div class="card-header">
+          <div class="card-title">🎛️ 經營決策控制台</div>
+          <span class="badge" id="statusBadge">準備建置</span>
+        </div>
+
+        <!-- 1. 電廠建置容量 (僅建置期可調) -->
+        <div class="control-group" id="groupCapacity">
+          <div class="control-header">
+            <span class="control-label">1. 電廠裝置容量 (kW)</span>
+            <span class="control-val" id="valCapacity">300 kW</span>
+          </div>
+          <input type="range" id="sliderCapacity" min="100" max="1000" step="50" value="300" />
+          <div class="range-ticks">
+            <span>100 kW (小型)</span>
+            <span>500 kW (中型)</span>
+            <span>1,000 kW (大型)</span>
+          </div>
+        </div>
+
+        <!-- 2. 銀行融資比例 (僅建置期可調) -->
+        <div class="control-group" id="groupLoan">
+          <div class="control-header">
+            <span class="control-label">2. 銀行專案融資比例</span>
+            <span class="control-val" id="valLoan">50%</span>
+          </div>
+          <input type="range" id="sliderLoan" min="0" max="80" step="10" value="50" />
+          <div class="range-ticks">
+            <span>0% (全自有資金)</span>
+            <span>40% (穩健槓桿)</span>
+            <span>80% (高財務槓桿)</span>
+          </div>
+        </div>
+
+        <!-- 建置資本支出試算摘要 -->
+        <div class="capex-summary" id="capexBox">
+          <div class="capex-row">
+            <span>總建置成本 (每 kW 5 萬元)：</span>
+            <span class="val-gold" id="txtTotalCapex">1,500 萬元</span>
+          </div>
+          <div class="capex-row">
+            <span>銀行專案貸款 (年息 2.5% / 15年攤還)：</span>
+            <span class="val-info" id="txtBankLoan">750 萬元</span>
+          </div>
+          <div class="capex-row">
+            <span>需投入自有資金 (剩餘現金)：</span>
+            <span class="val-green" id="txtEquityNeeded">750 萬元 (餘 250 萬)</span>
+          </div>
+        </div>
+
+        <!-- 3. 售電價格策略 (每年營運前可調整) -->
+        <div class="control-group">
+          <div class="control-header">
+            <span class="control-label">3. 售電合約與費率策略</span>
+            <span class="control-val" id="valTariff">4.80 元/度</span>
+          </div>
+          <div class="option-grid" id="tariffOptions">
+            <div class="option-card active" data-tariff="fit">
+              <div class="option-title"><span>台電躉購</span><span>4.8元</span></div>
+              <div class="option-desc">固定費率保底收購，無違約風險，收益最穩健。</div>
+            </div>
+            <div class="option-card" data-tariff="cppa">
+              <div class="option-title"><span>企業綠電</span><span>5.5元</span></div>
+              <div class="option-desc">高溢價售予科技大廠，若遇颱風/故障減產需付小額違約金。</div>
+            </div>
+            <div class="option-card" data-tariff="spot">
+              <div class="option-title"><span>自由交易</span><span>浮動</span></div>
+              <div class="option-desc">隨市場電價波動 (4.0~6.6元/度)，高風險高報酬。</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 維運策略 (每年營運前可調整) -->
+        <div class="control-group">
+          <div class="control-header">
+            <span class="control-label">4. 年度案場維運 (O&amp;M) 策略</span>
+            <span class="control-val" id="valOm">標準巡檢</span>
+          </div>
+          <div class="option-grid" id="omOptions">
+            <div class="option-card" data-om="low">
+              <div class="option-title"><span>精簡維運</span><span>省50%</span></div>
+              <div class="option-desc">降低維運費，但面板積塵與故障率大幅上升。</div>
+            </div>
+            <div class="option-card active" data-om="std">
+              <div class="option-title"><span>標準巡檢</span><span>100%</span></div>
+              <div class="option-desc">定期清洗與逆變器檢測，維持正常發電效率。</div>
+            </div>
+            <div class="option-card" data-om="pro">
+              <div class="option-title"><span>AI 智慧維運</span><span>+60%</span></div>
+              <div class="option-desc">無人機熱影像監控，大幅降低故障損失並提升發電量。</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 主要行動按鈕 -->
+        <button class="btn btn-gold btn-lg" id="btnAction" style="width: 100%;">
+          🏗️ 確認資本配置並開工興建 (進入第 1 年)
+        </button>
+      </div>
+
+      <!-- 年度財務損益與事件日誌 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📑 年度營運損益與事件日誌</div>
+          <span style="font-size: 0.75rem; color: var(--text-muted);" id="logCount">尚無營運紀錄</span>
+        </div>
+        <div class="log-list" id="logList">
+          <div class="log-item gold">
+            <div class="log-top">
+              <span>🏢 公司成立：初始資金新台幣 1,000 萬元到位</span>
+              <span class="val-gold">第 0 年</span>
+            </div>
+            <div class="log-metrics">
+              <span>請在上方決定電廠容量與銀行融資成數，點擊開工按鈕開始經營。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       彈窗 1：遊戲說明與財務假設揭露
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modalGuide">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">📘 太陽能電廠經營大亨 — 遊戲說明與模擬假設</h2>
+        <button class="close-btn" data-close="modalGuide">✕</button>
+      </div>
+
+      <div class="guide-section">
+        <h4>🎯 遊戲目標與流程</h4>
+        <p>您是一位再生能源開發商，擁有 <strong>新台幣 1,000 萬元</strong> 初始資金，需經營一座太陽能電廠長達 <strong>20 年（20 回合）</strong>。透過妥善運用財務槓桿、選擇售電合約與維運策略，在天候風險中追求最高投資報酬率（ROI）與股東淨資產。</p>
+      </div>
+
+      <div class="guide-section">
+        <h4>⚙️ 決策變數說明</h4>
+        <ul>
+          <li><strong>電廠容量 (100 ~ 1,000 kW)</strong>：建置成本為每 kW 5 萬元。容量越大年發電收入越高，但初期資本支出龐大。</li>
+          <li><strong>銀行融資比例 (0% ~ 80%)</strong>：適當貸款可放大自有資金報酬率（財務槓桿），但每年需償還固定本息；若現金流轉負導致破產（現金低於 -200 萬）將提前結束經營。</li>
+          <li><strong>售電合約策略</strong>：台電躉購（4.8 元/度）最穩定；企業綠電 CPPA（5.5 元/度）高價但減產時需負擔違約金；自由電力市場（4.0~6.6 元/度）隨景氣波動。</li>
+          <li><strong>維運 (O&amp;M) 策略</strong>：影響年度固定維運費、面板自然衰退率，以及遇颱風或設備故障時的災損程度。</li>
+        </ul>
+      </div>
+
+      <div class="guide-section">
+        <h4>🌦️ 隨機氣候與營運事件</h4>
+        <ul>
+          <li><strong>☀️ 萬里晴空 (35%)</strong>：日照充足，發電量 +12%。</li>
+          <li><strong>⛅ 正常日照 (35%)</strong>：標準氣候條件，發電量 100%。</li>
+          <li><strong>🌧️ 梅雨連綿 (15%)</strong>：日照時數減少，發電量 -18%。</li>
+          <li><strong>🌀 強颱侵襲 (8%)</strong>：發電量 -25%，且產生額外設備搶修費（AI維運可減半）。</li>
+          <li><strong>⚠️ 逆變器故障 (7%)</strong>：停機檢修導致發電量 -20% 並產生維修支出（精簡維運發生率加倍）。</li>
+        </ul>
+      </div>
+
+      <div class="disclaimer-box">
+        <strong>📌 財務數據與機率簡化假設揭露：</strong><br />
+        本遊戲為寓教於樂之經營模擬，採用簡化財務與工程模型：基準年等效滿發時數設為 1,250 小時/年、面板年自然衰退率 0.6%、銀行專案融資年利率固定 2.5%（前 15 年本息均攤）、基準年維運費為建置成本之 1.8%，且暫不計入營所稅與通膨折現因子。
+      </div>
+
+      <div style="margin-top: 16px; text-align: right;">
+        <button class="btn btn-gold" data-close="modalGuide">我瞭解了，開始經營！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       彈窗 2：歷史經營紀錄與最高分排行榜
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modalHistory">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">🏆 歷史經營紀錄與最高分殿堂</h2>
+        <button class="close-btn" data-close="modalHistory">✕</button>
+      </div>
+
+      <div id="bestRecordBanner" class="capex-summary" style="margin-bottom: 14px;">
+        尚無完整通關紀錄，快去完成您的第一座 20 年太陽能電廠吧！
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>容量 / 貸款</th>
+              <th>最終現金</th>
+              <th>總 ROI</th>
+              <th>評級</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <tr><td colspan="5" style="text-align:center; color: var(--text-muted);">目前無歷史紀錄</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top: 16px; display: flex; justify-content: space-between;">
+        <button class="btn btn-ghost" id="btnClearHistory" style="color: #f87171;">🗑️ 清除紀錄</button>
+        <button class="btn btn-gold" data-close="modalHistory">關閉視窗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       彈窗 3：20年結算評級與成就圖卡生成/分享
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modalResult">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="resultModalTitle">🎉 20 年電廠經營結算報告</h2>
+        <button class="close-btn" data-close="modalResult">✕</button>
+      </div>
+
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">
+        您的專屬金融經營成就圖卡已生成！可直接分享給好友或下載保存：
+      </p>
+
+      <!-- 高解析度成就圖卡 Canvas -->
+      <div class="share-card-preview">
+        <canvas id="achievementCanvas" width="900" height="520"></canvas>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px;">
+        <button class="btn btn-gold btn-lg" id="btnShareCard">📤 一鍵分享成就圖卡</button>
+        <button class="btn btn-green btn-lg" id="btnDownloadCard">💾 下載圖卡 (PNG)</button>
+        <button class="btn btn-outline btn-lg" id="btnPlayAgain">🔄 再挑戰一局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 太陽能電廠經營大亨 - 核心遊戲引擎、Web Audio 音效與視覺特效
+     * ============================================================================
+     */
+
+    // ----------------------------------------------------------------------------
+    // 1. Web Audio API 合成音效系統 (零外部音檔依賴)
+    // ----------------------------------------------------------------------------
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type, duration, vol = 0.12, delay = 0) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.03);
+        } catch (e) {
+          // 忽略瀏覽器自動播放限制錯誤
+        }
+      }
+
+      click() {
+        this.playTone(620, 'sine', 0.08, 0.08);
+      }
+
+      build() {
+        this.playTone(330, 'triangle', 0.14, 0.14, 0);
+        this.playTone(440, 'triangle', 0.14, 0.14, 0.09);
+        this.playTone(660, 'sine', 0.28, 0.16, 0.18);
+      }
+
+      coin() {
+        this.playTone(987.77, 'sine', 0.12, 0.11, 0);
+        this.playTone(1318.51, 'sine', 0.25, 0.12, 0.08);
+      }
+
+      warn() {
+        this.playTone(220, 'sawtooth', 0.18, 0.1, 0);
+        this.playTone(185, 'sawtooth', 0.24, 0.1, 0.14);
+      }
+
+      victory() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 'triangle', 0.35, 0.15, idx * 0.11);
+        });
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    // ----------------------------------------------------------------------------
+    // 2. 遊戲核心狀態與財務參數設定
+    // ----------------------------------------------------------------------------
+    const INITIAL_CASH = 1000; // 單位：萬元 (新台幣 1,000 萬元)
+    const MAX_YEARS = 20;
+    const COST_PER_KW = 5;     // 每 kW 建置成本 5 萬元
+    const BASE_HOURS = 1250;   // 基準等效滿發時數 (小時/年)
+    const LOAN_RATE = 0.025;   // 銀行專案貸款年利率 2.5%
+    const LOAN_YEARS = 15;     // 貸款還款年限 15 年
+
+    const TARIFF_CONFIG = {
+      fit:  { name: '台電躉購', rate: 4.80, desc: '固定費率 4.80 元/度' },
+      cppa: { name: '企業綠電', rate: 5.50, desc: '溢價合約 5.50 元/度' },
+      spot: { name: '自由交易', rate: 5.20, desc: '市場浮動 4.0~6.6 元/度' }
+    };
+
+    const OM_CONFIG = {
+      low: { name: '精簡維運', costMult: 0.5, faultBonus: 0.10, genBonus: -0.05 },
+      std: { name: '標準巡檢', costMult: 1.0, faultBonus: 0.0,  genBonus: 0.0 },
+      pro: { name: 'AI 智慧維運', costMult: 1.6, faultBonus: -0.05, genBonus: 0.06 }
+    };
+
+    let gameState = {
+      phase: 'planning', // 'planning' | 'operating' | 'ended'
+      year: 0,
+      capacityKw: 300,
+      loanRatio: 50,
+      tariff: 'fit',
+      om: 'std',
+
+      cash: INITIAL_CASH,
+      equityInvested: 0,
+      totalCapex: 0,
+      bankLoanTotal: 0,
+      remainingDebt: 0,
+      annualDebtPayment: 0,
+
+      health: 100, // 設備健康度 %
+      lastGenKwh: 0, // 萬度
+      lastTariffRate: 4.80,
+      currentWeather: 'planning',
+      weatherIntensity: 0,
+
+      history: [
+        { year: 0, cash: INITIAL_CASH, netFlow: 0, gen: 0, weather: '規劃期' }
+      ],
+      logs: [],
+      rating: null
+    };
+
+    // ----------------------------------------------------------------------------
+    // 3. DOM 元素快取與工具函式
+    // ----------------------------------------------------------------------------
+    const els = {
+      sliderCapacity: document.getElementById('sliderCapacity'),
+      sliderLoan: document.getElementById('sliderLoan'),
+      valCapacity: document.getElementById('valCapacity'),
+      valLoan: document.getElementById('valLoan'),
+      txtTotalCapex: document.getElementById('txtTotalCapex'),
+      txtBankLoan: document.getElementById('txtBankLoan'),
+      txtEquityNeeded: document.getElementById('txtEquityNeeded'),
+      valTariff: document.getElementById('valTariff'),
+      valOm: document.getElementById('valOm'),
+      btnAction: document.getElementById('btnAction'),
+      phaseBadge: document.getElementById('phaseBadge'),
+      statusBadge: document.getElementById('statusBadge'),
+      hudYear: document.getElementById('hudYear'),
+      hudWeatherIcon: document.getElementById('hudWeatherIcon'),
+      hudWeatherText: document.getElementById('hudWeatherText'),
+      hudEventBanner: document.getElementById('hudEventBanner'),
+
+      kpiCash: document.getElementById('kpiCash'),
+      kpiCashSub: document.getElementById('kpiCashSub'),
+      kpiRoi: document.getElementById('kpiRoi'),
+      kpiRoiSub: document.getElementById('kpiRoiSub'),
+      kpiGen: document.getElementById('kpiGen'),
+      kpiGenSub: document.getElementById('kpiGenSub'),
+      kpiDebt: document.getElementById('kpiDebt'),
+      kpiDebtSub: document.getElementById('kpiDebtSub'),
+
+      logList: document.getElementById('logList'),
+      logCount: document.getElementById('logCount'),
+      toastContainer: document.getElementById('toastContainer')
+    };
+
+    function formatMoney(wan) {
+      return `${Math.round(wan).toLocaleString('zh-TW')} 萬`;
+    }
+
+    function showToast(msg) {
+      const div = document.createElement('div');
+      div.className = 'toast';
+      div.textContent = msg;
+      els.toastContainer.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transform = 'translateY(10px)';
+        div.style.transition = 'all 0.25s ease';
+        setTimeout(() => div.remove(), 260);
+      }, 2600);
+    }
+
+    // ----------------------------------------------------------------------------
+    // 4. 建置試算與 UI 同步邏輯
+    // ----------------------------------------------------------------------------
+    function updatePlanningPreview() {
+      const kw = parseInt(els.sliderCapacity.value, 10);
+      const ratio = parseInt(els.sliderLoan.value, 10);
+
+      gameState.capacityKw = kw;
+      gameState.loanRatio = ratio;
+
+      const totalCapex = kw * COST_PER_KW;
+      const bankLoan = Math.round(totalCapex * (ratio / 100));
+      const equityNeeded = totalCapex - bankLoan;
+      const remainCash = INITIAL_CASH - equityNeeded;
+
+      els.valCapacity.textContent = `${kw.toLocaleString()} kW`;
+      els.valLoan.textContent = `${ratio}%`;
+      els.txtTotalCapex.textContent = `${totalCapex.toLocaleString()} 萬元`;
+      els.txtBankLoan.textContent = `${bankLoan.toLocaleString()} 萬元`;
+
+      if (remainCash >= 0) {
+        els.txtEquityNeeded.textContent = `${equityNeeded.toLocaleString()} 萬元 (建置後餘 ${remainCash.toLocaleString()} 萬)`;
+        els.txtEquityNeeded.className = 'val-green';
+        els.btnAction.disabled = false;
+        els.btnAction.textContent = `🏗️ 確認資本配置並開工興建 (進入第 1 年)`;
+      } else {
+        els.txtEquityNeeded.textContent = `${equityNeeded.toLocaleString()} 萬元 (資金不足 ${Math.abs(remainCash).toLocaleString()} 萬！)`;
+        els.txtEquityNeeded.className = 'val-red';
+        els.btnAction.disabled = true;
+        els.btnAction.textContent = `⚠️ 自有資金不足，請調降容量或提高貸款比例`;
+      }
+    }
+
+    function updateDashboardUI() {
+      els.hudYear.textContent = `第 ${gameState.year} / ${MAX_YEARS} 年`;
+      els.kpiCash.textContent = formatMoney(gameState.cash);
+      els.kpiCash.className = `kpi-value ${gameState.cash >= 0 ? 'val-gold' : 'val-red'}`;
+
+      // 計算累積 ROI：((目前現金 - 剩餘貸款) - 投入自有本金) / 投入自有本金
+      let roi = 0;
+      if (gameState.phase === 'planning') {
+        roi = 0;
+        els.kpiCashSub.textContent = '初始自有資本 1,000 萬';
+        els.kpiRoiSub.textContent = '開工後開始計算股東報酬';
+      } else {
+        const netWorth = gameState.cash - gameState.remainingDebt;
+        const baseEquity = Math.max(100, gameState.equityInvested);
+        roi = ((netWorth - baseEquity) / baseEquity) * 100;
+        els.kpiCashSub.textContent = `股東淨值：${formatMoney(netWorth)}`;
+        els.kpiRoiSub.textContent = `投入本金：${formatMoney(gameState.equityInvested)}`;
+      }
+
+      els.kpiRoi.textContent = `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
+      els.kpiRoi.className = `kpi-value ${roi >= 0 ? 'val-green' : 'val-red'}`;
+
+      els.kpiGen.textContent = `${gameState.lastGenKwh.toFixed(1)} 萬度`;
+      els.kpiGenSub.textContent = `案場健康度 ${gameState.health.toFixed(1)}%`;
+
+      els.kpiDebt.textContent = formatMoney(gameState.remainingDebt);
+      els.kpiDebtSub.textContent = gameState.remainingDebt > 0
+        ? `年攤還本息 ${gameState.annualDebtPayment.toFixed(1)} 萬`
+        : '無銀行負債';
+
+      drawFinanceChart();
+    }
+
+    // ----------------------------------------------------------------------------
+    // 5. 核心回合推進與隨機事件模擬引擎
+    // ----------------------------------------------------------------------------
+    function startConstruction() {
+      const kw = gameState.capacityKw;
+      const ratio = gameState.loanRatio;
+      const totalCapex = kw * COST_PER_KW;
+      const bankLoan = Math.round(totalCapex * (ratio / 100));
+      const equityNeeded = totalCapex - bankLoan;
+
+      if (equityNeeded > INITIAL_CASH) {
+        showToast('自有資金不足，無法開工！');
+        return;
+      }
+
+      gameState.phase = 'operating';
+      gameState.totalCapex = totalCapex;
+      gameState.bankLoanTotal = bankLoan;
+      gameState.remainingDebt = bankLoan;
+      gameState.equityInvested = equityNeeded;
+      gameState.cash = INITIAL_CASH - equityNeeded;
+
+      // 計算 15 年期本息均攤年還款額 (PMT 公式)
+      if (bankLoan > 0) {
+        const r = LOAN_RATE;
+        const n = LOAN_YEARS;
+        gameState.annualDebtPayment = (bankLoan * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+      } else {
+        gameState.annualDebtPayment = 0;
+      }
+
+      // 鎖定建置期滑桿
+      els.sliderCapacity.disabled = true;
+      els.sliderLoan.disabled = true;
+      els.phaseBadge.textContent = '階段二：20 年商業運轉期';
+      els.statusBadge.textContent = `${kw} kW 併網發電中`;
+
+      addLog({
+        year: 0,
+        title: `🏗️ 電廠竣工併網！裝置容量 ${kw} kW`,
+        detail: `總造價 ${totalCapex} 萬（自有 ${equityNeeded} 萬 + 貸款 ${bankLoan} 萬），剩餘營運週轉金 ${gameState.cash} 萬元。`,
+        type: 'gold'
+      });
+
+      sfx.build();
+      showToast('🎉 太陽能電廠正式併網發電！');
+      updateDashboardUI();
+
+      // 立即執行第 1 年營運，讓玩家體驗開工成果
+      simulateNextYear();
+    }
+
+    function simulateNextYear() {
+      if (gameState.phase !== 'operating') return;
+
+      gameState.year += 1;
+      const y = gameState.year;
+      const omCfg = OM_CONFIG[gameState.om];
+      const tariffCfg = TARIFF_CONFIG[gameState.tariff];
+
+      // 1. 決定本年度氣候與隨機營運事件
+      const roll = Math.random();
+      const faultThreshold = 0.07 + omCfg.faultBonus; // 精簡維運 17%，標準 7%，AI 2%
+
+      let eventType = 'normal';
+      let eventIcon = '⛅';
+      let eventName = '正常日照年';
+      let genMultiplier = 1.0;
+      let extraRepairCost = 0;
+      let logStyle = '';
+
+      if (roll < 0.35) {
+        eventType = 'sunny';
+        eventIcon = '☀️';
+        eventName = '萬里晴空豐收年';
+        genMultiplier = 1.12;
+        logStyle = 'gold';
+      } else if (roll < 0.70) {
+        eventType = 'normal';
+        eventIcon = '⛅';
+        eventName = '氣候平穩日照年';
+        genMultiplier = 1.0;
+      } else if (roll < 0.85) {
+        eventType = 'rainy';
+        eventIcon = '🌧️';
+        eventName = '梅雨連綿日照偏低';
+        genMultiplier = 0.82;
+        logStyle = 'warn';
+      } else if (roll < 0.93) {
+        eventType = 'typhoon';
+        eventIcon = '🌀';
+        eventName = '強颱侵襲案場受損';
+        genMultiplier = 0.75;
+        const baseDamage = gameState.totalCapex * 0.025;
+        extraRepairCost = gameState.om === 'pro' ? baseDamage * 0.45 : baseDamage;
+        logStyle = 'danger';
+      } else if (roll < 0.93 + Math.max(0.02, faultThreshold)) {
+        eventType = 'fault';
+        eventIcon = '⚠️';
+        eventName = '逆變器異常停機檢修';
+        genMultiplier = 0.80;
+        const baseFault = gameState.totalCapex * 0.018;
+        extraRepairCost = gameState.om === 'pro' ? baseFault * 0.3 : baseFault;
+        logStyle = 'danger';
+      } else {
+        eventType = 'sunny';
+        eventIcon = '☀️';
+        eventName = '高輻射日照佳績';
+        genMultiplier = 1.08;
+        logStyle = 'gold';
+      }
+
+      // 更新 Canvas 天候視覺
+      gameState.currentWeather = eventType;
+      gameState.weatherIntensity = 1.0;
+      els.hudWeatherIcon.textContent = eventIcon;
+      els.hudWeatherText.textContent = eventName;
+
+      // 2. 計算面板衰退與發電量 (萬度)
+      const annualDegrade = gameState.om === 'low' ? 0.9 : (gameState.om === 'pro' ? 0.35 : 0.6);
+      gameState.health = Math.max(70, gameState.health - annualDegrade);
+
+      const rawKwh = gameState.capacityKw * BASE_HOURS * (gameState.health / 100) * genMultiplier * (1 + omCfg.genBonus);
+      const genWanKwh = rawKwh / 10000; // 換算成「萬度」
+      gameState.lastGenKwh = genWanKwh;
+
+      // 3. 計算售電單價與售電收入 (萬元)
+      let actualRate = tariffCfg.rate;
+      if (gameState.tariff === 'spot') {
+        // 自由電力市場：4.0 ~ 6.6 元/度隨機波動
+        actualRate = +(4.0 + Math.random() * 2.6).toFixed(2);
+      }
+      gameState.lastTariffRate = actualRate;
+      els.valTariff.textContent = `${actualRate.toFixed(2)} 元/度`;
+
+      let revenue = genWanKwh * actualRate; // (萬度 * 元/度 = 萬元)
+
+      // 企業綠電 CPPA 若發電量低於基準 85%，需支付 5% 缺電違約金
+      let penalty = 0;
+      if (gameState.tariff === 'cppa' && genMultiplier < 0.85) {
+        penalty = revenue * 0.05;
+        revenue -= penalty;
+      }
+
+      // 4. 計算維運成本與貸款支出 (萬元)
+      const baseOmCost = gameState.totalCapex * 0.018;
+      const omCost = baseOmCost * omCfg.costMult + extraRepairCost;
+
+      let debtService = 0;
+      if (gameState.remainingDebt > 0 && y <= LOAN_YEARS) {
+        const interest = gameState.remainingDebt * LOAN_RATE;
+        const principal = Math.min(gameState.remainingDebt, gameState.annualDebtPayment - interest);
+        debtService = interest + principal;
+        gameState.remainingDebt = Math.max(0, gameState.remainingDebt - principal);
+      }
+
+      // 5. 年度淨現金流與現金餘額更新
+      const netCashFlow = revenue - omCost - debtService;
+      gameState.cash += netCashFlow;
+
+      gameState.history.push({
+        year: y,
+        cash: gameState.cash,
+        netFlow: netCashFlow,
+        gen: genWanKwh,
+        weather: eventName
+      });
+
+      // 觸發粒子特效與音效
+      spawnRevenueParticles(netCashFlow >= 0);
+      if (eventType === 'typhoon' || eventType === 'fault' || netCashFlow < 0) {
+        sfx.warn();
+      } else {
+        sfx.coin();
+      }
+
+      // 更新橫幅與日誌
+      const summaryText = `${eventIcon} 第 ${y} 年【${eventName}】：發電 ${genWanKwh.toFixed(1)} 萬度｜售電 +${revenue.toFixed(1)} 萬｜維運 -${omCost.toFixed(1)} 萬｜貸款 -${debtService.toFixed(1)} 萬 ➔ 淨現金流 ${netCashFlow >= 0 ? '+' : ''}${netCashFlow.toFixed(1)} 萬`;
+      els.hudEventBanner.textContent = summaryText;
+
+      addLog({
+        year: y,
+        title: `${eventIcon} 第 ${y} 年：${eventName} (${tariffCfg.name} ${actualRate}元)`,
+        detail: `發電 ${genWanKwh.toFixed(1)} 萬度 ｜ 售電收入 +${revenue.toFixed(1)} 萬${penalty > 0 ? `(含違約-${penalty.toFixed(1)}萬)` : ''} ｜ 維運 -${omCost.toFixed(1)} 萬 ｜ 貸款 -${debtService.toFixed(1)} 萬 ｜ 淨現金流 ${netCashFlow >= 0 ? '+' : ''}${netCashFlow.toFixed(1)} 萬`,
+        type: logStyle || (netCashFlow >= 0 ? '' : 'warn')
+      });
+
+      updateDashboardUI();
+
+      // 6. 檢查是否破產或完成 20 年經營
+      if (gameState.cash < -200) {
+        finishGame(true);
+      } else if (y >= MAX_YEARS) {
+        finishGame(false);
+      } else {
+        els.btnAction.textContent = `⏭️ 推進至第 ${y + 1} 年營運 (剩餘 ${MAX_YEARS - y} 年)`;
+      }
+    }
+
+    function addLog({ year, title, detail, type = '' }) {
+      gameState.logs.unshift({ year, title, detail, type });
+      els.logCount.textContent = `共 ${gameState.logs.length} 筆紀錄`;
+
+      const item = document.createElement('div');
+      item.className = `log-item ${type}`;
+      item.innerHTML = `
+        <div class="log-top">
+          <span>${title}</span>
+          <span class="val-gold">第 ${year} 年</span>
+        </div>
+        <div class="log-metrics"><span>${detail}</span></div>
+      `;
+      els.logList.prepend(item);
+    }
+
+    // ----------------------------------------------------------------------------
+    // 6. 遊戲結算評級、歷史紀錄儲存與成就圖卡生成
+    // ----------------------------------------------------------------------------
+    function evaluateRating(isBankrupt) {
+      if (isBankrupt) {
+        return {
+          grade: 'D',
+          title: '財務槓桿失控者',
+          comment: '現金流周轉失靈提前退場，建議下次適度控制貸款比例與維運風險。',
+          color: '#ef4444'
+        };
+      }
+
+      const netWorth = gameState.cash - gameState.remainingDebt;
+      const roi = ((netWorth - gameState.equityInvested) / Math.max(100, gameState.equityInvested)) * 100;
+
+      if (roi >= 320 && gameState.cash >= 2200) {
+        return {
+          grade: 'SSS',
+          title: '綠能金融傳奇大亨',
+          comment: '完美駕馭專案融資與綠電售電策略，創造驚人的複利現金流奇蹟！',
+          color: '#f6e092'
+        };
+      } else if (roi >= 220) {
+        return {
+          grade: 'S',
+          title: '永續能源投資領袖',
+          comment: '精準掌握案場維運與財務槓桿平衡，展現頂尖能源資產管理實力！',
+          color: '#34d399'
+        };
+      } else if (roi >= 140) {
+        return {
+          grade: 'A',
+          title: '穩健綠電開發專家',
+          comment: '順利完成 20 年電廠生命週期，為股東帶來穩定且優於定存的綠色收益。',
+          color: '#38bdf8'
+        };
+      } else if (roi >= 60) {
+        return {
+          grade: 'B',
+          title: '合格電廠營運經理',
+          comment: '平安度過氣候考驗並清償貸款，若能放大容量或優化售電將更具爆發力。',
+          color: '#a78bfa'
+        };
+      } else {
+        return {
+          grade: 'C',
+          title: '保守型太陽能廠長',
+          comment: '雖完成 20 年運轉但資本運用較保守，報酬率仍有大幅提升空間。',
+          color: '#94a3b8'
+        };
+      }
+    }
+
+    function finishGame(isBankrupt) {
+      gameState.phase = 'ended';
+      const rating = evaluateRating(isBankrupt);
+      gameState.rating = rating;
+
+      els.phaseBadge.textContent = isBankrupt ? '經營終止：資金周轉失靈' : '20 年合約圓滿達成';
+      els.statusBadge.textContent = `最終評級：${rating.grade}`;
+      els.btnAction.disabled = true;
+      els.btnAction.textContent = isBankrupt ? '💥 資金不足已結束 (點擊上方重新開始)' : '🏆 20 年經營完成！檢視成就圖卡';
+
+      if (!isBankrupt) {
+        sfx.victory();
+      }
+
+      const netWorth = gameState.cash - gameState.remainingDebt;
+      const roi = ((netWorth - gameState.equityInvested) / Math.max(100, gameState.equityInvested)) * 100;
+
+      // 儲存至 localStorage 歷史紀錄
+      saveGameRecord({
+        date: new Date().toLocaleDateString('zh-TW'),
+        capacity: gameState.capacityKw,
+        loanRatio: gameState.loanRatio,
+        finalCash: Math.round(gameState.cash),
+        roi: +roi.toFixed(1),
+        grade: rating.grade,
+        title: rating.title
+      });
+
+      document.getElementById('resultModalTitle').textContent = isBankrupt
+        ? '⚠️ 營運提前終止 — 財務檢討報告'
+        : '🎉 20 年太陽能電廠經營結算報告';
+
+      renderAchievementCard(rating, netWorth, roi, isBankrupt);
+      openModal('modalResult');
+    }
+
+    function saveGameRecord(record) {
+      try {
+        const key = 'solar_tycoon_records_v1';
+        const existing = JSON.parse(localStorage.getItem(key) || '[]');
+        existing.unshift(record);
+        localStorage.setItem(key, JSON.stringify(existing.slice(0, 20)));
+      } catch (e) {
+        // 忽略無痕模式儲存限制
+      }
+    }
+
+    function loadHistoryModal() {
+      try {
+        const key = 'solar_tycoon_records_v1';
+        const records = JSON.parse(localStorage.getItem(key) || '[]');
+        const tbody = document.getElementById('historyTableBody');
+        const banner = document.getElementById('bestRecordBanner');
+
+        if (!records.length) {
+          banner.innerHTML = '尚無完整經營紀錄，快去完成您的第一座 20 年太陽能電廠吧！';
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--text-muted);">目前無歷史紀錄</td></tr>';
+          return;
+        }
+
+        // 找出最高 ROI 紀錄
+        const best = records.reduce((prev, curr) => (curr.roi > prev.roi ? curr : prev), records[0]);
+        banner.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span>👑 <strong>歷史最高紀錄：</strong>【${best.grade} 級】${best.title} (${best.capacity} kW / 貸款 ${best.loanRatio}%)</span>
+            <span class="val-gold" style="font-weight:800;">總 ROI ${best.roi >= 0 ? '+' : ''}${best.roi}% ｜ 現金 ${best.finalCash.toLocaleString()} 萬</span>
+          </div>
+        `;
+
+        tbody.innerHTML = records.map(r => `
+          <tr>
+            <td>${r.date}</td>
+            <td>${r.capacity} kW / ${r.loanRatio}%</td>
+            <td class="${r.finalCash >= 0 ? 'val-gold' : 'val-red'}">${r.finalCash.toLocaleString()} 萬</td>
+            <td class="${r.roi >= 0 ? 'val-green' : 'val-red'}">${r.roi >= 0 ? '+' : ''}${r.roi}%</td>
+            <td><strong>${r.grade}</strong> (${r.title})</td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        // 忽略錯誤
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 7. 繪製高質感成就分享圖卡 (900x520 Canvas)
+    // ----------------------------------------------------------------------------
+    function renderAchievementCard(rating, netWorth, roi, isBankrupt) {
+      const canvas = document.getElementById('achievementCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      // 背景深海軍藍漸層
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, '#070e1d');
+      bgGrad.addColorStop(0.55, '#0f2042');
+      bgGrad.addColorStop(1, '#081826');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 裝飾性光暈
+      const glow = ctx.createRadialGradient(W * 0.82, H * 0.25, 10, W * 0.82, H * 0.25, 260);
+      glow.addColorStop(0, 'rgba(229, 193, 88, 0.22)');
+      glow.addColorStop(1, 'rgba(229, 193, 88, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // 外框香檳金雙線
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(18, 18, W - 36, H - 36);
+      ctx.strokeStyle = 'rgba(229, 193, 88, 0.3)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(26, 26, W - 52, H - 52);
+
+      // 頂部標題與 ESG 標章
+      ctx.fillStyle = '#e5c158';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('SOLAR POWER PLANT TYCOON ｜ 永續金融經營認證', 48, 68);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 38px sans-serif';
+      ctx.fillText('太陽能電廠經營大亨 20年結算書', 48, 118);
+
+      // 右側評級徽章圓環
+      const cx = 740, cy = 165, r = 74;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(7, 13, 25, 0.85)';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = rating.color;
+      ctx.stroke();
+
+      ctx.fillStyle = rating.color;
+      ctx.font = 'bold 54px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(rating.grade, cx, cy + 16);
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText('經營能力評級', cx, cy + 44);
+      ctx.textAlign = 'left';
+
+      // 稱號與評語
+      ctx.fillStyle = rating.color;
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText(`榮獲稱號：【${rating.title}】`, 48, 175);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '18px sans-serif';
+      ctx.fillText(rating.comment, 48, 212);
+
+      // 四大財務數據方塊
+      const totalGen = gameState.history.reduce((acc, h) => acc + h.gen, 0);
+      const co2Saved = Math.round(totalGen * 4.95); // 每萬度約減碳 4.95 公噸
+
+      const stats = [
+        { label: '最終可用現金', val: `${Math.round(gameState.cash).toLocaleString()} 萬元`, color: '#f6e092' },
+        { label: '累積投資報酬率', val: `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`, color: roi >= 0 ? '#34d399' : '#f87171' },
+        { label: '電廠規模 / 融資', val: `${gameState.capacityKw} kW / ${gameState.loanRatio}%`, color: '#38bdf8' },
+        { label: '20年總減碳效益', val: `${co2Saved.toLocaleString()} 公噸 CO₂`, color: '#10b981' }
+      ];
+
+      stats.forEach((st, i) => {
+        const bx = 48 + i * 204;
+        const by = 265;
+        const bw = 190;
+        const bh = 125;
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = 'rgba(229, 193, 88, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx, by, bw, bh);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '16px sans-serif';
+        ctx.fillText(st.label, bx + 16, by + 36);
+
+        ctx.fillStyle = st.color;
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText(st.val, bx + 16, by + 84);
+      });
+
+      // 底部簽章與日期
+      ctx.fillStyle = '#64748b';
+      ctx.font = '15px sans-serif';
+      ctx.fillText(`結算狀態：${isBankrupt ? '提前終止' : '圓滿完成 20 年售電合約'} ｜ 簽發日期：${new Date().toLocaleDateString('zh-TW')}`, 48, 455);
+
+      ctx.fillStyle = '#10b981';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('GREEN ENERGY & WEALTH SIMULATION', W - 48, 455);
+      ctx.textAlign = 'left';
+    }
+
+    async function shareAchievementCard() {
+      const canvas = document.getElementById('achievementCanvas');
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          downloadAchievementCard();
+          return;
+        }
+        const file = new File([blob], 'solar-tycoon-achievement.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: '太陽能電廠經營大亨 - 經營成就認證',
+              text: `我在《太陽能電廠經營大亨》獲得【${gameState.rating?.grade} 級：${gameState.rating?.title}】！快來挑戰你的綠能投資眼光！`,
+              files: [file]
+            });
+            showToast('✅ 已開啟系統分享面板！');
+            return;
+          } catch (err) {
+            // 使用者取消或不支援檔案分享時改為下載
+          }
+        }
+        showToast('💡 您的裝置不支援直接分享圖片，已自動為您下載成就圖卡！');
+        downloadAchievementCard();
+      }, 'image/png');
+    }
+
+    function downloadAchievementCard() {
+      const canvas = document.getElementById('achievementCanvas');
+      const link = document.createElement('a');
+      link.download = `太陽能電廠經營大亨_${gameState.rating?.grade || '成就'}圖卡.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('💾 成就圖卡已儲存至您的裝置！');
+    }
+
+    // ----------------------------------------------------------------------------
+    // 8. 互動式電廠 Canvas 動態視覺引擎 (太陽能板陣列、氣候粒子、能量光束)
+    // ----------------------------------------------------------------------------
+    const plantCanvas = document.getElementById('plantCanvas');
+    const pCtx = plantCanvas.getContext('2d');
+    let particles = [];
+    let rainDrops = [];
+    let animTime = 0;
+
+    function resizeCanvases() {
+      const rect = plantCanvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      plantCanvas.width = rect.width * dpr;
+      plantCanvas.height = rect.height * dpr;
+      pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      drawFinanceChart();
+    }
+
+    function spawnRevenueParticles(isPositive) {
+      const rect = plantCanvas.parentElement.getBoundingClientRect();
+      for (let i = 0; i < 24; i++) {
+        particles.push({
+          x: rect.width * (0.2 + Math.random() * 0.6),
+          y: rect.height * 0.62,
+          vx: (Math.random() - 0.5) * 2.5,
+          vy: -1.5 - Math.random() * 2.8,
+          alpha: 1,
+          size: 3 + Math.random() * 4,
+          color: isPositive ? (Math.random() > 0.4 ? '#f6e092' : '#34d399') : '#f87171'
+        });
+      }
+    }
+
+    function animatePlantScene() {
+      animTime += 0.025;
+      const w = plantCanvas.clientWidth;
+      const h = plantCanvas.clientHeight;
+      if (w === 0 || h === 0) {
+        requestAnimationFrame(animatePlantScene);
+        return;
+      }
+
+      pCtx.clearRect(0, 0, w, h);
+
+      // 1. 天空背景漸層 (隨天候變色)
+      const skyGrad = pCtx.createLinearGradient(0, 0, 0, h * 0.72);
+      if (gameState.currentWeather === 'typhoon' || gameState.currentWeather === 'rainy') {
+        skyGrad.addColorStop(0, '#09111e');
+        skyGrad.addColorStop(1, '#1e293b');
+      } else if (gameState.currentWeather === 'sunny') {
+        skyGrad.addColorStop(0, '#0a1f44');
+        skyGrad.addColorStop(1, '#164e63');
+      } else {
+        skyGrad.addColorStop(0, '#08142b');
+        skyGrad.addColorStop(1, '#112a4a');
+      }
+      pCtx.fillStyle = skyGrad;
+      pCtx.fillRect(0, 0, w, h);
+
+      // 2. 太陽與動態光芒
+      const sunX = w * 0.82;
+      const sunY = h * 0.24;
+      const isStorm = gameState.currentWeather === 'typhoon' || gameState.currentWeather === 'rainy';
+      const sunAlpha = isStorm ? 0.22 : (gameState.currentWeather === 'sunny' ? 1.0 : 0.72);
+
+      const sunGlow = pCtx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 95 + Math.sin(animTime * 2) * 10);
+      sunGlow.addColorStop(0, `rgba(246, 224, 146, ${0.85 * sunAlpha})`);
+      sunGlow.addColorStop(0.45, `rgba(229, 193, 88, ${0.28 * sunAlpha})`);
+      sunGlow.addColorStop(1, 'rgba(229, 193, 88, 0)');
+      pCtx.fillStyle = sunGlow;
+      pCtx.beginPath();
+      pCtx.arc(sunX, sunY, 105, 0, Math.PI * 2);
+      pCtx.fill();
+
+      pCtx.fillStyle = `rgba(253, 230, 138, ${sunAlpha})`;
+      pCtx.beginPath();
+      pCtx.arc(sunX, sunY, 22, 0, Math.PI * 2);
+      pCtx.fill();
+
+      // 3. 遠山與永續綠地
+      pCtx.fillStyle = '#0b2239';
+      pCtx.beginPath();
+      pCtx.moveTo(0, h * 0.65);
+      pCtx.lineTo(w * 0.25, h * 0.48);
+      pCtx.lineTo(w * 0.55, h * 0.62);
+      pCtx.lineTo(w * 0.85, h * 0.46);
+      pCtx.lineTo(w, h * 0.60);
+      pCtx.lineTo(w, h);
+      pCtx.lineTo(0, h);
+      pCtx.closePath();
+      pCtx.fill();
+
+      const groundGrad = pCtx.createLinearGradient(0, h * 0.60, 0, h);
+      groundGrad.addColorStop(0, '#064e3b');
+      groundGrad.addColorStop(1, '#041f1a');
+      pCtx.fillStyle = groundGrad;
+      pCtx.fillRect(0, h * 0.60, w, h * 0.40);
+
+      // 4. 依裝置容量動態繪製太陽能光電板陣列 (100kW ~ 1000kW 對應 3 ~ 12 組陣列)
+      const panelCount = Math.max(3, Math.min(12, Math.round(gameState.capacityKw / 85)));
+      const cols = Math.min(6, panelCount);
+      const rows = Math.ceil(panelCount / cols);
+
+      const startX = w * 0.10;
+      const areaW = w * 0.66;
+      const startY = h * 0.63;
+      const areaH = h * 0.27;
+
+      let drawn = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (drawn >= panelCount) break;
+          drawn++;
+
+          const cellW = (areaW / cols) * 0.82;
+          const cellH = (areaH / rows) * 0.72;
+          const px = startX + c * (areaW / cols) + (r * 8);
+          const py = startY + r * (areaH / rows);
+
+          // 支架陰影
+          pCtx.fillStyle = 'rgba(0,0,0,0.35)';
+          pCtx.fillRect(px + 4, py + cellH - 2, cellW, 6);
+
+          // 傾斜太陽能板多邊形
+          pCtx.beginPath();
+          pCtx.moveTo(px + 8, py);
+          pCtx.lineTo(px + cellW + 8, py);
+          pCtx.lineTo(px + cellW, py + cellH);
+          pCtx.lineTo(px, py + cellH);
+          pCtx.closePath();
+
+          const panelGrad = pCtx.createLinearGradient(px, py, px + cellW, py + cellH);
+          panelGrad.addColorStop(0, '#1e3a8a');
+          panelGrad.addColorStop(0.5, '#1d4ed8');
+          panelGrad.addColorStop(1, '#0f172a');
+          pCtx.fillStyle = panelGrad;
+          pCtx.fill();
+
+          pCtx.strokeStyle = '#93c5fd';
+          pCtx.lineWidth = 1.2;
+          pCtx.stroke();
+
+          // 營運中的電流反光掃描特效
+          if (gameState.phase === 'operating' && !isStorm) {
+            const shimmer = (Math.sin(animTime * 3 + drawn * 0.7) + 1) * 0.5;
+            pCtx.fillStyle = `rgba(246, 224, 146, ${0.08 + shimmer * 0.16})`;
+            pCtx.fill();
+          }
+
+          // 故障警示閃爍紅燈
+          if (gameState.currentWeather === 'fault' && drawn === 1) {
+            const blink = Math.sin(animTime * 10) > 0;
+            if (blink) {
+              pCtx.fillStyle = '#ef4444';
+              pCtx.beginPath();
+              pCtx.arc(px + cellW * 0.5, py + cellH * 0.5, 6, 0, Math.PI * 2);
+              pCtx.fill();
+            }
+          }
+        }
+      }
+
+      // 5. 右下角智慧儲能變電站與輸電能量流
+      const subX = w * 0.82;
+      const subY = h * 0.66;
+      pCtx.fillStyle = '#1e293b';
+      pCtx.fillRect(subX, subY, 44, 34);
+      pCtx.strokeStyle = '#e5c158';
+      pCtx.lineWidth = 1.5;
+      pCtx.strokeRect(subX, subY, 44, 34);
+
+      // 能量傳輸光點
+      if (gameState.phase === 'operating') {
+        const flowProgress = (animTime * 0.8) % 1;
+        const fx = (w * 0.72) + (subX - w * 0.72) * flowProgress;
+        const fy = h * 0.75;
+        pCtx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+        pCtx.beginPath();
+        pCtx.moveTo(w * 0.72, fy);
+        pCtx.lineTo(subX, fy);
+        pCtx.stroke();
+
+        pCtx.fillStyle = '#34d399';
+        pCtx.beginPath();
+        pCtx.arc(fx, fy, 4, 0, Math.PI * 2);
+        pCtx.fill();
+      }
+
+      // 6. 風雨與颱風動畫
+      if (isStorm) {
+        const dropCount = gameState.currentWeather === 'typhoon' ? 55 : 25;
+        const windSkew = gameState.currentWeather === 'typhoon' ? -14 : -4;
+        while (rainDrops.length < dropCount) {
+          rainDrops.push({ x: Math.random() * w, y: Math.random() * h, speed: 6 + Math.random() * 6 });
+        }
+        pCtx.strokeStyle = 'rgba(148, 197, 255, 0.45)';
+        pCtx.lineWidth = 1.3;
+        rainDrops.forEach(d => {
+          pCtx.beginPath();
+          pCtx.moveTo(d.x, d.y);
+          pCtx.lineTo(d.x + windSkew, d.y + 12);
+          pCtx.stroke();
+          d.y += d.speed;
+          d.x += windSkew * 0.35;
+          if (d.y > h) { d.y = -10; d.x = Math.random() * w; }
+          if (d.x < 0) d.x = w;
+        });
+      } else {
+        rainDrops = [];
+      }
+
+      // 7. 收益金色/綠色粒子特效
+      particles.forEach((pt, idx) => {
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.alpha -= 0.018;
+        if (pt.alpha <= 0) {
+          particles.splice(idx, 1);
+          return;
+        }
+        pCtx.globalAlpha = pt.alpha;
+        pCtx.fillStyle = pt.color;
+        pCtx.beginPath();
+        pCtx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        pCtx.fill();
+        pCtx.globalAlpha = 1;
+      });
+
+      requestAnimationFrame(animatePlantScene);
+    }
+
+    // ----------------------------------------------------------------------------
+    // 9. 20年財務走勢折線/柱狀複合圖 (Canvas 繪製)
+    // ----------------------------------------------------------------------------
+    function drawFinanceChart() {
+      const chartCanvas = document.getElementById('financeChart');
+      const rect = chartCanvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      chartCanvas.width = (rect.width - 16) * dpr;
+      chartCanvas.height = (rect.height - 16) * dpr;
+
+      const ctx = chartCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const W = rect.width - 16;
+      const H = rect.height - 16;
+      ctx.clearRect(0, 0, W, H);
+
+      const padL = 46, padR = 14, padT = 14, padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const data = gameState.history;
+      const allVals = data.flatMap(d => [d.cash, d.netFlow, 0]);
+      const maxVal = Math.max(1200, ...allVals) * 1.1;
+      const minVal = Math.min(-200, ...allVals) * 1.1;
+      const range = maxVal - minVal || 1;
+
+      const getY = (val) => padT + plotH - ((val - minVal) / range) * plotH;
+      const getX = (yr) => padL + (yr / MAX_YEARS) * plotW;
+
+      // 水平網格線與 Y 軸刻度
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'right';
+
+      const ticks = 4;
+      for (let i = 0; i <= ticks; i++) {
+        const val = minVal + (range / ticks) * i;
+        const y = getY(val);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(W - padR, y);
+        ctx.stroke();
+        ctx.fillText(`${Math.round(val)}萬`, padL - 6, y + 3);
+      }
+
+      // 零軸基準線
+      const zeroY = getY(0);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(padL, zeroY);
+      ctx.lineTo(W - padR, zeroY);
+      ctx.stroke();
+
+      // X 軸年份標籤
+      ctx.textAlign = 'center';
+      [0, 5, 10, 15, 20].forEach(yr => {
+        ctx.fillText(`Y${yr}`, getX(yr), H - 5);
+      });
+
+      // 繪製年度淨現金流柱狀圖
+      const barW = Math.max(5, (plotW / MAX_YEARS) * 0.45);
+      data.forEach(d => {
+        if (d.year === 0) return;
+        const x = getX(d.year) - barW / 2;
+        const yVal = getY(d.netFlow);
+        ctx.fillStyle = d.netFlow >= 0 ? 'rgba(16, 185, 129, 0.45)' : 'rgba(239, 68, 68, 0.55)';
+        ctx.fillRect(x, Math.min(zeroY, yVal), barW, Math.abs(yVal - zeroY));
+      });
+
+      // 繪製累積現金餘額金色折線
+      if (data.length > 0) {
+        ctx.strokeStyle = '#f6e092';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        data.forEach((d, idx) => {
+          const x = getX(d.year);
+          const y = getY(d.cash);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // 資料節點圓點
+        data.forEach(d => {
+          ctx.fillStyle = d.cash >= 0 ? '#f6e092' : '#ef4444';
+          ctx.beginPath();
+          ctx.arc(getX(d.year), getY(d.cash), 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 10. 彈窗與事件監聽器綁定
+    // ----------------------------------------------------------------------------
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function resetGame() {
+      sfx.click();
+      gameState = {
+        phase: 'planning',
+        year: 0,
+        capacityKw: 300,
+        loanRatio: 50,
+        tariff: 'fit',
+        om: 'std',
+        cash: INITIAL_CASH,
+        equityInvested: 0,
+        totalCapex: 0,
+        bankLoanTotal: 0,
+        remainingDebt: 0,
+        annualDebtPayment: 0,
+        health: 100,
+        lastGenKwh: 0,
+        lastTariffRate: 4.80,
+        currentWeather: 'planning',
+        weatherIntensity: 0,
+        history: [{ year: 0, cash: INITIAL_CASH, netFlow: 0, gen: 0, weather: '規劃期' }],
+        logs: [],
+        rating: null
+      };
+
+      els.sliderCapacity.disabled = false;
+      els.sliderLoan.disabled = false;
+      els.sliderCapacity.value = 300;
+      els.sliderLoan.value = 50;
+
+      document.querySelectorAll('#tariffOptions .option-card').forEach(c => {
+        c.classList.toggle('active', c.dataset.tariff === 'fit');
+      });
+      document.querySelectorAll('#omOptions .option-card').forEach(c => {
+        c.classList.toggle('active', c.dataset.om === 'std');
+      });
+
+      els.valTariff.textContent = '4.80 元/度';
+      els.valOm.textContent = '標準巡檢';
+      els.phaseBadge.textContent = '階段一：資本規劃與建置';
+      els.statusBadge.textContent = '準備建置';
+      els.hudWeatherIcon.textContent = '🌤️';
+      els.hudWeatherText.textContent = '案場規劃中';
+      els.hudEventBanner.textContent = '💡 提示：請在右側設定「電廠建置容量」與「銀行融資比例」，按下開工興建啟動 20 年售電計畫！';
+
+      els.logList.innerHTML = `
+        <div class="log-item gold">
+          <div class="log-top">
+            <span>🏢 公司成立：初始資金新台幣 1,000 萬元到位</span>
+            <span class="val-gold">第 0 年</span>
+          </div>
+          <div class="log-metrics">
+            <span>請在上方決定電廠容量與銀行融資成數，點擊開工按鈕開始經營。</span>
+          </div>
+        </div>
+      `;
+      els.logCount.textContent = '尚無營運紀錄';
+
+      updatePlanningPreview();
+      updateDashboardUI();
+      showToast('🔄 已重置為全新經營局！');
+    }
+
+    // 綁定所有互動控制項
+    els.sliderCapacity.addEventListener('input', () => {
+      sfx.click();
+      updatePlanningPreview();
+    });
+
+    els.sliderLoan.addEventListener('input', () => {
+      sfx.click();
+      updatePlanningPreview();
+    });
+
+    document.querySelectorAll('#tariffOptions .option-card').forEach(card => {
+      card.addEventListener('click', () => {
+        if (gameState.phase === 'ended') return;
+        sfx.click();
+        document.querySelectorAll('#tariffOptions .option-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        gameState.tariff = card.dataset.tariff;
+        const cfg = TARIFF_CONFIG[gameState.tariff];
+        els.valTariff.textContent = gameState.tariff === 'spot' ? '浮動電價' : `${cfg.rate.toFixed(2)} 元/度`;
+      });
+    });
+
+    document.querySelectorAll('#omOptions .option-card').forEach(card => {
+      card.addEventListener('click', () => {
+        if (gameState.phase === 'ended') return;
+        sfx.click();
+        document.querySelectorAll('#omOptions .option-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        gameState.om = card.dataset.om;
+        els.valOm.textContent = OM_CONFIG[gameState.om].name;
+      });
+    });
+
+    els.btnAction.addEventListener('click', () => {
+      if (gameState.phase === 'planning') {
+        startConstruction();
+      } else if (gameState.phase === 'operating') {
+        simulateNextYear();
+      }
+    });
+
+    document.getElementById('btnSound').addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      document.getElementById('soundIcon').textContent = sfx.enabled ? '🔊' : '🔇';
+      document.getElementById('soundText').textContent = sfx.enabled ? '音效開啟' : '音效靜音';
+      if (sfx.enabled) sfx.click();
+    });
+
+    document.getElementById('btnGuide').addEventListener('click', () => {
+      sfx.click();
+      openModal('modalGuide');
+    });
+
+    document.getElementById('btnHistory').addEventListener('click', () => {
+      sfx.click();
+      loadHistoryModal();
+      openModal('modalHistory');
+    });
+
+    document.getElementById('btnReset').addEventListener('click', resetGame);
+
+    document.getElementById('btnClearHistory').addEventListener('click', () => {
+      localStorage.removeItem('solar_tycoon_records_v1');
+      loadHistoryModal();
+      showToast('🗑️ 已清除歷史最高分紀錄');
+    });
+
+    document.getElementById('btnShareCard').addEventListener('click', shareAchievementCard);
+    document.getElementById('btnDownloadCard').addEventListener('click', downloadAchievementCard);
+    document.getElementById('btnPlayAgain').addEventListener('click', () => {
+      closeModal('modalResult');
+      resetGame();
+    });
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    // 點擊遮罩關閉彈窗
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.classList.remove('open');
+      });
+    });
+
+    window.addEventListener('resize', resizeCanvases);
+
+    // 啟動初始化
+    window.addEventListener('load', () => {
+      resizeCanvases();
+      updatePlanningPreview();
+      updateDashboardUI();
+      animatePlantScene();
+    });
+  </script>
+</body>
+</html>
